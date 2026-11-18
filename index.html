@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kompres Gambar & PDF</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<style>
+  :root{
+    --bg:#fbf7f0; --card:#ffffff; --ink:#1f2328; --muted:#6b6f76; --line:#ece6da;
+    --accent:#f2a33a; --accent-ink:#7a4a05; --accent-soft:#fff1dc;
+    --good:#1f8a5b; --good-soft:#e3f5ec; --bad:#c2410c; --bad-soft:#fdebe2;
+    --radius:16px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 18px 60px}
+  header{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+  .logo{width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;flex:none}
+  h1{font-size:1.45rem;margin:0;font-weight:800;letter-spacing:-.01em}
+  header p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
+  .tabs{display:flex;gap:6px;background:#f1eadc;padding:5px;border-radius:999px;width:fit-content;margin-bottom:18px}
+  .tab{border:0;background:transparent;padding:9px 20px;border-radius:999px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
+  .tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
+  .drop{border:2px dashed #e2d6c0;border-radius:14px;padding:34px 16px;text-align:center;cursor:pointer;transition:.15s;background:#fffdf9}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+  .drop strong{display:block;font-size:1.05rem;margin:8px 0 2px}
+  .drop span{color:var(--muted);font-size:.88rem}
+  .opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:18px}
+  label.lbl{display:block;font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+  select,input[type=number]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  .val{font-weight:700;color:var(--ink)}
+  .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+  .lvl{border:1.5px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:#fff;text-align:left;font:inherit}
+  .lvl b{display:block}
+  .lvl small{color:var(--muted)}
+  .lvl.active{border-color:var(--accent);background:var(--accent-soft)}
+  .check{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:.92rem}
+  .check input{accent-color:var(--accent);width:17px;height:17px}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .btn{border:0;border-radius:11px;padding:11px 18px;font:inherit;font-weight:700;cursor:pointer;background:var(--accent);color:#3a2300}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:#fff;border:1px solid var(--line);color:var(--ink)}
+  .btn.sm{padding:7px 12px;font-size:.85rem;border-radius:9px}
+  .list{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+  .item{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px;background:#fff}
+  .thumb{width:58px;height:58px;border-radius:9px;object-fit:cover;background:#f3eee4;flex:none;display:grid;place-items:center;font-size:.7rem;font-weight:800;color:var(--accent-ink)}
+  .meta{flex:1;min-width:0}
+  .name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.93rem}
+  .sizes{font-size:.84rem;color:var(--muted);margin-top:2px}
+  .pill{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:999px;margin-left:6px}
+  .pill.good{background:var(--good-soft);color:var(--good)}
+  .pill.bad{background:var(--bad-soft);color:var(--bad)}
+  .bar{height:6px;background:#f1eadc;border-radius:99px;overflow:hidden;margin-top:6px}
+  .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+  .summary{margin-top:16px;padding:12px 14px;border-radius:12px;background:var(--good-soft);color:var(--good);font-weight:600;font-size:.92rem;display:none}
+  .note{font-size:.82rem;color:var(--muted);margin-top:12px}
+  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:.88rem;opacity:0;transition:.2s;pointer-events:none;max-width:90vw}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+  @media (max-width:560px){.levels{grid-template-columns:1fr}.item{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3a2300" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+    </div>
+    <div>
+      <h1>Kompres Gambar & PDF</h1>
+      <p>Semua diproses di perangkatmu — file tidak diunggah ke server mana pun.</p>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="img">🖼️ Gambar</button>
+    <button class="tab" data-tab="pdf">📄 PDF</button>
+    <button class="tab" data-tab="mp3">🎵 MP4 → MP3</button>
+  </div>
+
+  <!-- ===== GAMBAR ===== -->
+  <section id="tab-img" class="card">
+    <div class="drop" id="imgDrop">
+      <div style="font-size:30px">🖼️</div>
+      <strong>Pilih atau seret gambar ke sini</strong>
+      <span>JPG, PNG, WebP — bisa banyak sekaligus</span>
+      <input type="file" id="imgInput" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="opts">
+      <div>
+        <label class="lbl">Kualitas: <span class="val" id="qVal">70%</span></label>
+        <input type="range" id="quality" min="10" max="95" value="70">
+      </div>
+      <div>
+        <label class="lbl">Lebar maksimal (px)</label>
+        <select id="maxW">
+          <option value="0">Ukuran asli</option>
+          <option value="3840">3840 (4K)</option>
+          <option value="2560">2560</option>
+          <option value="1920" selected>1920 (Full HD)</option>
+          <option value="1280">1280</option>
+          <option value="800">800</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Format hasil</label>
+        <select id="fmt">
+          <option value="image/jpeg" selected>JPG (paling kompatibel)</option>
+          <option value="image/webp">WebP (paling kecil)</option>
+          <option value="same">Sama seperti asli</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Target ukuran (KB, opsional)</label>
+        <input type="number" id="target" min="10" placeholder="misal 200">
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="imgGo" disabled>Kompres Gambar</button>
+      <button class="btn ghost" id="imgZip" disabled>Unduh Semua (.zip)</button>
+      <button class="btn ghost" id="imgClear" disabled>Hapus Daftar</button>
+    </div>
+    <div class="summary" id="imgSum"></div>
+    <div class="list" id="imgList"></div>
+  </section>
+
+  <!-- ===== PDF ===== -->
+  <section id="tab-pdf" class="card hidden">
+    <div class="drop" id="pdfDrop">
+      <div style="font-size:30px">📄</div>
+      <strong>Pilih atau seret file PDF ke sini</strong>
+      <span>Bisa beberapa file sekaligus</span>
+      <input type="file" id="pdfInput" accept="application/pdf" multiple hidden>
+    </div>
+
+    <div class="levels" id="levels">
+      <button class="lvl" data-dpi="150" data-q="0.8"><b>Ringan</b><small>Kualitas tinggi, hemat sedikit</small></button>
+      <button class="lvl active" data-dpi="110" data-q="0.65"><b>Sedang</b><small>Seimbang — direkomendasikan</small></button>
+      <button class="lvl" data-dpi="80" data-q="0.5"><b>Kuat</b><small>File paling kecil, agak buram</small></button>
+    </div>
+    <label class="check"><input type="checkbox" id="gray"> Jadikan hitam-putih (lebih kecil lagi)</label>
+
+    <div class="actions">
+      <button class="btn" id="pdfGo" disabled>Kompres PDF</button>
+      <button class="btn ghost" id="pdfClear" disabled>Hapus Daftar</button>
+    </div>
+    <div class="summary" id="pdfSum"></div>
+    <div class="list" id="pdfList"></div>
+    <p class="note" data-x>Catatan: halaman PDF diubah jadi gambar terkompresi, jadi teksnya tidak bisa diseleksi/dicari lagi. Cocok untuk scan, dokumen foto, atau syarat unggah berkas. Kalau hasilnya justru lebih besar, file asli sudah optimal.</p>
+  </section>
+
+  <!-- ===== MP4 -> MP3 ===== -->
+  <section id="tab-mp3" class="card hidden">
+    <div class="drop" id="mp3Drop">
+      <div style="font-size:30px">🎵</div>
+      <strong>Pilih atau seret video MP4 ke sini</strong>
+      <span>Juga bisa MOV, WebM, M4A, WAV — bisa banyak sekaligus</span>
+      <input type="file" id="mp3Input" accept="video/*,audio/*,.mp4,.m4a,.mov,.webm" multiple hidden>
+    </div>
+
+    <div class="opts">
+      <div>
+        <label class="lbl">Kualitas MP3 (bitrate)</label>
+        <select id="kbps">
+          <option value="128">128 kbps (hemat, cukup untuk suara)</option>
+          <option value="192" selected>192 kbps (standar musik)</option>
+          <option value="320">320 kbps (kualitas tertinggi)</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Saluran</label>
+        <select id="chan">
+          <option value="2" selected>Stereo</option>
+          <option value="1">Mono (ukuran lebih kecil)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="mp3Go" disabled>Ubah ke MP3</button>
+      <button class="btn ghost" id="mp3Zip" disabled>Unduh Semua (.zip)</button>
+      <button class="btn ghost" id="mp3Clear" disabled>Hapus Daftar</button>
+    </div>
+    <div class="summary" id="mp3Sum"></div>
+    <div class="list" id="mp3List"></div>
+    <p class="note">Di dalam Claude, MP3 diunduh dalam bungkus <b>.zip</b> (tinggal diekstrak) karena penyimpanan langsung file .mp3 belum didukung di sini. Video yang sangat besar (ratusan MB) butuh memori banyak — kalau gagal, coba file lebih pendek.</p>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? (b/1024).toFixed(1) + ' KB' : (b/1048576).toFixed(2) + ' MB';
+const toast = m => { const t=$('#toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); };
+
+/* ---------- Download (capability + fallback) ---------- */
+let dl = null;
+(async () => { try { if (window.claude && claude.use) dl = await claude.use('downloads'); } catch(e){} })();
+async function saveFile(blob, filename){
+  if (dl) {
+    try { await dl.save({filename, data: blob}); toast('Tersimpan: ' + filename); return; }
+    catch(e){ if (e && e.code === 'declined') { toast('Unduhan dibatalkan'); return; } }
+  }
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  } catch(e){ toast('Unduhan tidak tersedia di tampilan ini'); }
+}
+const baseName = n => n.replace(/\.[^.]+$/, '');
+
+/* ---------- Tabs ---------- */
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active', x===b));
+  ['img','pdf','mp3'].forEach(t => $('#tab-'+t).classList.toggle('hidden', b.dataset.tab!==t));
+});
+
+function setupDrop(zone, input, onFiles){
+  zone.onclick = () => input.click();
+  input.onchange = () => { onFiles([...input.files]); input.value=''; };
+  ['dragenter','dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('over'); }));
+  ['dragleave','drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('over'); }));
+  zone.addEventListener('drop', e => onFiles([...e.dataTransfer.files]));
+}
+
+/* ================= GAMBAR ================= */
+let imgs = [];
+$('#quality').oninput = e => $('#qVal').textContent = e.target.value + '%';
+
+setupDrop($('#imgDrop'), $('#imgInput'), files => {
+  files.filter(f => f.type.startsWith('image/')).forEach(f => imgs.push({file:f, out:null, id:Math.random().toString(36).slice(2)}));
+  renderImgs();
+});
+
+function renderImgs(){
+  imgs.forEach(it => { if (!it.thumb) it.thumb = URL.createObjectURL(it.file); });
+  $('#imgList').innerHTML = imgs.map(it => {
+    let sizes = fmtSize(it.file.size);
+    if (it.out) {
+      const pct = Math.round((1 - it.out.size/it.file.size)*100);
+      sizes += ' → <b>' + fmtSize(it.out.size) + '</b>' + (pct>0 ? `<span class="pill good">−${pct}%</span>` : `<span class="pill bad">tidak lebih kecil</span>`);
+      if (it.dims) sizes += ' · ' + it.dims;
+    }
+    return `<div class="item">
+      <img class="thumb" src="${it.thumb || ''}" alt="">
+      <div class="meta"><div class="name">${it.file.name.replace(/</g,'&lt;')}</div><div class="sizes">${sizes}</div>
+      ${it.busy ? '<div class="bar"><i style="width:60%"></i></div>' : ''}</div>
+      ${it.out ? `<button class="btn sm" data-dl="${it.id}">Unduh</button>` : ''}
+    </div>`;
+  }).join('');
+  $('#imgGo').disabled = !imgs.length;
+  $('#imgClear').disabled = !imgs.length;
+  $('#imgZip').disabled = !imgs.some(i=>i.out);
+  document.querySelectorAll('[data-dl]').forEach(b => b.onclick = () => {
+    const it = imgs.find(x=>x.id===b.dataset.dl); saveFile(it.out, it.outName);
+  });
+}
+
+function loadImage(file){
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = URL.createObjectURL(file); });
+}
+function canvasBlob(cv, type, q){ return new Promise(r => cv.toBlob(r, type, q)); }
+function draw(im, w, h, type){
+  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  if (type === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h); }
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, 0, 0, w, h); return cv;
+}
+
+async function compressImage(it){
+  const im = await loadImage(it.file);
+  let type = $('#fmt').value === 'same' ? it.file.type : $('#fmt').value;
+  if (!['image/jpeg','image/webp','image/png'].includes(type)) type = 'image/jpeg';
+  const maxW = +$('#maxW').value;
+  let w = im.naturalWidth, h = im.naturalHeight;
+  if (maxW && w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+  const target = +$('#target').value * 1024;
+  let q = +$('#quality').value / 100;
+  let cv = draw(im, w, h, type);
+  let blob = await canvasBlob(cv, type, q);
+
+  if (target > 0 && blob.size > target) {
+    const lossy = type !== 'image/png';
+    for (let round = 0; round < 8 && blob.size > target; round++) {
+      if (lossy) {
+        let lo = 0.05, hi = q, best = null;
+        for (let i = 0; i < 7; i++) {
+          const mid = (lo + hi) / 2; const b = await canvasBlob(cv, type, mid);
+          if (b.size <= target) { best = b; lo = mid; } else hi = mid;
+        }
+        if (best) { blob = best; break; }
+        blob = await canvasBlob(cv, type, 0.05);
+      }
+      if (blob.size > target) { w = Math.round(w*0.8); h = Math.round(h*0.8); cv = draw(im, w, h, type); blob = await canvasBlob(cv, type, q); }
+    }
+  }
+  URL.revokeObjectURL(im.src);
+  const ext = type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : 'jpg';
+  it.out = blob; it.outName = baseName(it.file.name) + '-kompres.' + ext; it.dims = w + '×' + h;
+}
+
+$('#imgGo').onclick = async () => {
+  $('#imgGo').disabled = true;
+  for (const it of imgs) { it.busy = true; renderImgs(); try { await compressImage(it); } catch(e){ toast('Gagal: ' + it.file.name); } it.busy = false; renderImgs(); }
+  const done = imgs.filter(i=>i.out);
+  const a = done.reduce((s,i)=>s+i.file.size,0), b = done.reduce((s,i)=>s+i.out.size,0);
+  const s = $('#imgSum'); s.style.display='block';
+  s.textContent = `Selesai! ${done.length} gambar: ${fmtSize(a)} → ${fmtSize(b)} (hemat ${Math.max(0,Math.round((1-b/a)*100))}%)`;
+  $('#imgGo').disabled = false;
+};
+$('#imgZip').onclick = async () => {
+  const zip = new JSZip(); const used = {};
+  imgs.filter(i=>i.out).forEach(i => { let n = i.outName; while (used[n]) n = '1-' + n; used[n]=1; zip.file(n, i.out); });
+  saveFile(await zip.generateAsync({type:'blob'}), 'gambar-kompres.zip');
+};
+$('#imgClear').onclick = () => { imgs.forEach(i=>i.thumb && URL.revokeObjectURL(i.thumb)); imgs = []; $('#imgSum').style.display='none'; renderImgs(); };
+
+/* ================= PDF ================= */
+let pdfs = [];
+document.querySelectorAll('.lvl').forEach(b => b.onclick = () => document.querySelectorAll('.lvl').forEach(x=>x.classList.toggle('active', x===b)));
+
+setupDrop($('#pdfDrop'), $('#pdfInput'), files => {
+  files.filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)).forEach(f => pdfs.push({file:f, out:null, prog:0, id:Math.random().toString(36).slice(2)}));
+  renderPdfs();
+});
+
+function renderPdfs(){
+  $('#pdfList').innerHTML = pdfs.map(it => {
+    let sizes = fmtSize(it.file.size) + (it.pages ? ` · ${it.pages} hal.` : '');
+    if (it.out) {
+      const pct = Math.round((1 - it.out.size/it.file.size)*100);
+      sizes += ' → <b>' + fmtSize(it.out.size) + '</b>' + (pct>0 ? `<span class="pill good">−${pct}%</span>` : `<span class="pill bad">tidak lebih kecil</span>`);
+    }
+    if (it.err) sizes += ` <span class="pill bad">${it.err}</span>`;
+    return `<div class="item">
+      <div class="thumb">PDF</div>
+      <div class="meta"><div class="name">${it.file.name.replace(/</g,'&lt;')}</div><div class="sizes">${sizes}</div>
+      ${it.busy ? `<div class="bar"><i style="width:${it.prog}%"></i></div>` : ''}</div>
+      ${it.out ? `<button class="btn sm" data-pdl="${it.id}">Unduh</button>` : ''}
+    </div>`;
+  }).join('');
+  $('#pdfGo').disabled = !pdfs.length;
+  $('#pdfClear').disabled = !pdfs.length;
+  document.querySelectorAll('[data-pdl]').forEach(b => b.onclick = () => {
+    const it = pdfs.find(x=>x.id===b.dataset.pdl); saveFile(it.out, baseName(it.file.name) + '-kompres.pdf');
+  });
+}
+
+async function compressPdf(it){
+  const lv = document.querySelector('.lvl.active');
+  const scale = (+lv.dataset.dpi) / 72, q = +lv.dataset.q, gray = $('#gray').checked;
+  const data = new Uint8Array(await it.file.arrayBuffer());
+  const doc = await pdfjsLib.getDocument({data}).promise;
+  it.pages = doc.numPages;
+  let out = null;
+  const cv = document.createElement('canvas'); const ctx = cv.getContext('2d');
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p);
+    const base = page.getViewport({scale:1});
+    const vp = page.getViewport({scale});
+    cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,cv.width,cv.height);
+    await page.render({canvasContext:ctx, viewport:vp}).promise;
+    if (gray) {
+      const id = ctx.getImageData(0,0,cv.width,cv.height), d = id.data;
+      for (let i=0;i<d.length;i+=4){ const y = d[i]*.299 + d[i+1]*.587 + d[i+2]*.114; d[i]=d[i+1]=d[i+2]=y; }
+      ctx.putImageData(id,0,0);
+    }
+    const jpg = cv.toDataURL('image/jpeg', q);
+    const w = base.width, h = base.height, orient = w > h ? 'l' : 'p';
+    if (!out) out = new jspdf.jsPDF({unit:'pt', format:[w,h], orientation:orient, compress:true});
+    else out.addPage([w,h], orient);
+    out.addImage(jpg, 'JPEG', 0, 0, w, h, undefined, 'FAST');
+    page.cleanup();
+    it.prog = Math.round(p / doc.numPages * 100); renderPdfs();
+  }
+  doc.destroy();
+  it.out = out.output('blob');
+}
+
+$('#pdfGo').onclick = async () => {
+  if (!window.pdfjsLib || !window.jspdf) { toast('Pustaka PDF belum termuat, coba muat ulang halaman'); return; }
+  $('#pdfGo').disabled = true;
+  for (const it of pdfs) {
+    if (it.busy) continue;
+    it.busy = true; it.prog = 0; it.err = null; renderPdfs();
+    try { await compressPdf(it); }
+    catch(e){ it.err = /password/i.test(e && e.name + e.message) ? 'PDF terkunci password' : 'gagal diproses'; }
+    it.busy = false; renderPdfs();
+  }
+  const done = pdfs.filter(i=>i.out);
+  if (done.length) {
+    const a = done.reduce((s,i)=>s+i.file.size,0), b = done.reduce((s,i)=>s+i.out.size,0);
+    const s = $('#pdfSum'); s.style.display='block';
+    s.textContent = `Selesai! ${done.length} PDF: ${fmtSize(a)} → ${fmtSize(b)} (hemat ${Math.max(0,Math.round((1-b/a)*100))}%)`;
+  }
+  $('#pdfGo').disabled = false;
+};
+$('#pdfClear').onclick = () => { pdfs = []; $('#pdfSum').style.display='none'; renderPdfs(); };
+
+/* ================= MP4 -> MP3 ================= */
+let auds = [];
+const fmtDur = s => { s = Math.round(s); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+const tick = () => new Promise(r => setTimeout(r, 0));
+
+setupDrop($('#mp3Drop'), $('#mp3Input'), files => {
+  files.filter(f => /^(video|audio)\//.test(f.type) || /\.(mp4|m4a|mov|webm|wav|mkv)$/i.test(f.name))
+    .forEach(f => auds.push({file:f, out:null, prog:0, id:Math.random().toString(36).slice(2)}));
+  renderAuds();
+});
+
+function renderAuds(){
+  $('#mp3List').innerHTML = auds.map(it => {
+    let sizes = fmtSize(it.file.size) + (it.dur ? ' · ' + fmtDur(it.dur) : '');
+    if (it.out) sizes += ' → <b>MP3 ' + fmtSize(it.out.size) + '</b><span class="pill good">siap</span>';
+    if (it.err) sizes += ` <span class="pill bad">${it.err}</span>`;
+    if (it.busy) sizes += ` · ${it.stage || ''}`;
+    return `<div class="item">
+      <div class="thumb">MP3</div>
+      <div class="meta"><div class="name">${it.file.name.replace(/</g,'&lt;')}</div><div class="sizes">${sizes}</div>
+      ${it.busy ? `<div class="bar"><i style="width:${it.prog}%"></i></div>` : ''}
+      ${it.url ? `<audio controls src="${it.url}" style="width:100%;height:34px;margin-top:6px"></audio>` : ''}</div>
+      ${it.out ? `<button class="btn sm" data-adl="${it.id}">Unduh</button>` : ''}
+    </div>`;
+  }).join('');
+  $('#mp3Go').disabled = !auds.length;
+  $('#mp3Clear').disabled = !auds.length;
+  $('#mp3Zip').disabled = !auds.some(a=>a.out);
+  document.querySelectorAll('[data-adl]').forEach(b => b.onclick = () => {
+    const it = auds.find(x=>x.id===b.dataset.adl); saveMp3([it]);
+  });
+}
+
+async function saveMp3(list, zipName){
+  // Di dalam Claude, .mp3 tidak bisa disimpan langsung → dibungkus .zip
+  if (!dl && list.length === 1) {
+    const it = list[0]; return saveFile(it.out, baseName(it.file.name) + '.mp3');
+  }
+  const zip = new JSZip(); const used = {};
+  list.forEach(it => { let n = baseName(it.file.name) + '.mp3'; while (used[n]) n = '1-' + n; used[n]=1; zip.file(n, it.out); });
+  const blob = await zip.generateAsync({type:'blob'});
+  saveFile(blob, zipName || (list.length === 1 ? baseName(list[0].file.name) + '-mp3.zip' : 'audio-mp3.zip'));
+}
+
+async function toMp3(it){
+  it.stage = 'membaca audio…'; renderAuds();
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ac = new AC();
+  let ab;
+  try { ab = await ac.decodeAudioData(await it.file.arrayBuffer()); }
+  catch(e){ ac.close && ac.close(); throw new Error('noaudio'); }
+  ac.close && ac.close();
+  it.dur = ab.duration;
+  const ch = Math.min(+$('#chan').value, ab.numberOfChannels);
+  const sr = ab.sampleRate, kbps = +$('#kbps').value;
+  const toInt16 = f32 => { const o = new Int16Array(f32.length); for (let i=0;i<f32.length;i++){ const s = Math.max(-1, Math.min(1, f32[i])); o[i] = s < 0 ? s*0x8000 : s*0x7FFF; } return o; };
+  let left, right;
+  if (ch === 1 && ab.numberOfChannels > 1) {
+    const a = ab.getChannelData(0), b = ab.getChannelData(1), m = new Float32Array(a.length);
+    for (let i=0;i<a.length;i++) m[i] = (a[i]+b[i])/2;
+    left = toInt16(m);
+  } else {
+    left = toInt16(ab.getChannelData(0));
+    if (ch === 2) right = toInt16(ab.getChannelData(1));
+  }
+  const enc = new lamejs.Mp3Encoder(ch, sr, kbps);
+  const parts = []; const block = 1152; const total = left.length;
+  it.stage = 'mengubah ke MP3…';
+  for (let i = 0, n = 0; i < total; i += block, n++) {
+    const l = left.subarray(i, i+block);
+    const buf = ch === 2 ? enc.encodeBuffer(l, right.subarray(i, i+block)) : enc.encodeBuffer(l);
+    if (buf.length) parts.push(new Uint8Array(buf));
+    if (n % 400 === 0) { it.prog = Math.round(i/total*100); renderAuds(); await tick(); }
+  }
+  const end = enc.flush(); if (end.length) parts.push(new Uint8Array(end));
+  it.out = new Blob(parts, {type:'audio/mpeg'});
+  it.url = URL.createObjectURL(it.out);
+}
+
+$('#mp3Go').onclick = async () => {
+  if (!window.lamejs) { toast('Pustaka MP3 belum termuat, coba muat ulang halaman'); return; }
+  $('#mp3Go').disabled = true;
+  for (const it of auds) {
+    if (it.busy || it.out) continue;
+    it.busy = true; it.prog = 0; it.err = null; renderAuds();
+    try { await toMp3(it); }
+    catch(e){ it.err = e.message === 'noaudio' ? 'tidak ada audio / format tak didukung' : 'gagal (file terlalu besar?)'; }
+    it.busy = false; renderAuds();
+  }
+  const done = auds.filter(a=>a.out);
+  if (done.length) { const s = $('#mp3Sum'); s.style.display='block'; s.textContent = `Selesai! ${done.length} file berhasil diubah ke MP3.`; }
+  $('#mp3Go').disabled = false;
+};
+$('#mp3Zip').onclick = () => saveMp3(auds.filter(a=>a.out), 'audio-mp3.zip');
+$('#mp3Clear').onclick = () => { auds.forEach(a=>a.url && URL.revokeObjectURL(a.url)); auds = []; $('#mp3Sum').style.display='none'; renderAuds(); };
+</script>
+</body>
+</html>
