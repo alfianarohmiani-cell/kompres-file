@@ -11,6 +11,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <style>
   :root{
     --bg:#fbf7f0; --card:#ffffff; --ink:#1f2328; --muted:#6b6f76; --line:#ece6da;
@@ -25,7 +26,11 @@
   .logo{width:46px;height:46px;border-radius:14px;background:var(--accent);display:grid;place-items:center;flex:none}
   h1{font-size:1.45rem;margin:0;font-weight:800;letter-spacing:-.01em}
   header p{margin:2px 0 0;color:var(--muted);font-size:.92rem}
-  .tabs{display:flex;gap:6px;background:#f1eadc;padding:5px;border-radius:999px;width:fit-content;margin-bottom:18px}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;background:#f1eadc;padding:5px;border-radius:20px;width:fit-content;max-width:100%;margin-bottom:18px}
+  .ord{display:flex;gap:4px;flex:none}
+  .ord button{width:32px;height:32px;border:1px solid var(--line);background:#fff;border-radius:8px;cursor:pointer;font-size:.9rem}
+  .ord button:disabled{opacity:.3;cursor:default}
+  .num{width:26px;height:26px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);font-weight:800;font-size:.8rem;display:grid;place-items:center;flex:none}
   .tab{border:0;background:transparent;padding:9px 20px;border-radius:999px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}
   .tab.active{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
@@ -85,6 +90,8 @@
     <button class="tab active" data-tab="img">🖼️ Gambar</button>
     <button class="tab" data-tab="pdf">📄 PDF</button>
     <button class="tab" data-tab="mp3">🎵 MP4 → MP3</button>
+    <button class="tab" data-tab="merge">📚 Gabung PDF</button>
+    <button class="tab" data-tab="i2p">🖼️→📄 Gambar ke PDF</button>
   </div>
 
   <!-- ===== GAMBAR ===== -->
@@ -196,6 +203,77 @@
     <div class="list" id="mp3List"></div>
     <p class="note">Di dalam Claude, MP3 diunduh dalam bungkus <b>.zip</b> (tinggal diekstrak) karena penyimpanan langsung file .mp3 belum didukung di sini. Video yang sangat besar (ratusan MB) butuh memori banyak — kalau gagal, coba file lebih pendek.</p>
   </section>
+
+  <!-- ===== GABUNG PDF ===== -->
+  <section id="tab-merge" class="card hidden">
+    <div class="drop" id="mergeDrop">
+      <div style="font-size:30px">📚</div>
+      <strong>Pilih atau seret beberapa PDF ke sini</strong>
+      <span>Atur urutannya, lalu gabungkan jadi satu file</span>
+      <input type="file" id="mergeInput" accept="application/pdf" multiple hidden>
+    </div>
+    <div class="list" id="mergeList"></div>
+    <div class="opts">
+      <div>
+        <label class="lbl">Nama file hasil</label>
+        <input type="text" id="mergeName" value="gabungan" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="mergeGo" disabled>Gabungkan PDF</button>
+      <button class="btn ghost" id="mergeClear" disabled>Hapus Daftar</button>
+    </div>
+    <div class="summary" id="mergeSum"></div>
+    <p class="note">Teks di PDF tetap utuh (bisa diseleksi & dicari). Gunakan tombol ↑ ↓ untuk mengatur urutan.</p>
+  </section>
+
+  <!-- ===== GAMBAR -> PDF ===== -->
+  <section id="tab-i2p" class="card hidden">
+    <div class="drop" id="i2pDrop">
+      <div style="font-size:30px">🖼️→📄</div>
+      <strong>Pilih atau seret gambar ke sini</strong>
+      <span>Setiap gambar jadi satu halaman — urutan bisa diatur</span>
+      <input type="file" id="i2pInput" accept="image/*" multiple hidden>
+    </div>
+    <div class="list" id="i2pList"></div>
+    <div class="opts">
+      <div>
+        <label class="lbl">Ukuran kertas</label>
+        <select id="i2pSize">
+          <option value="a4" selected>A4</option>
+          <option value="f4">F4 / Folio</option>
+          <option value="letter">Letter</option>
+          <option value="fit">Sesuai ukuran gambar</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Orientasi</label>
+        <select id="i2pOri">
+          <option value="auto" selected>Otomatis (ikuti gambar)</option>
+          <option value="p">Potret</option>
+          <option value="l">Lanskap</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Margin</label>
+        <select id="i2pMargin">
+          <option value="0">Tanpa margin</option>
+          <option value="20" selected>Kecil</option>
+          <option value="45">Sedang</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Nama file hasil</label>
+        <input type="text" id="i2pName" value="gambar" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit">
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="i2pSmall" checked> Perkecil ukuran file (disarankan untuk foto HP)</label>
+    <div class="actions">
+      <button class="btn" id="i2pGo" disabled>Buat PDF</button>
+      <button class="btn ghost" id="i2pClear" disabled>Hapus Daftar</button>
+    </div>
+    <div class="summary" id="i2pSum"></div>
+  </section>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -222,7 +300,7 @@ const baseName = n => n.replace(/\.[^.]+$/, '');
 /* ---------- Tabs ---------- */
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active', x===b));
-  ['img','pdf','mp3'].forEach(t => $('#tab-'+t).classList.toggle('hidden', b.dataset.tab!==t));
+  ['img','pdf','mp3','merge','i2p'].forEach(t => $('#tab-'+t).classList.toggle('hidden', b.dataset.tab!==t));
 });
 
 function setupDrop(zone, input, onFiles){
@@ -502,6 +580,116 @@ $('#mp3Go').onclick = async () => {
   $('#mp3Go').disabled = false;
 };
 $('#mp3Zip').onclick = () => saveMp3(auds.filter(a=>a.out), 'audio-mp3.zip');
+/* ================= Daftar berurutan (dipakai Gabung PDF & Gambar→PDF) ================= */
+function orderedList(cfg){
+  const st = { items: [] };
+  const esc = s => s.replace(/</g,'&lt;');
+  st.render = () => {
+    const L = st.items, n = L.length;
+    $(cfg.list).innerHTML = L.map((it, i) => `<div class="item">
+      <div class="num">${i+1}</div>
+      ${cfg.thumb ? `<img class="thumb" src="${it.thumb}" alt="">` : '<div class="thumb">PDF</div>'}
+      <div class="meta"><div class="name">${esc(it.file.name)}</div><div class="sizes">${fmtSize(it.file.size)}${it.info ? ' · ' + it.info : ''}</div></div>
+      <div class="ord">
+        <button data-a="up" data-i="${i}" ${i===0?'disabled':''} title="Naik">↑</button>
+        <button data-a="down" data-i="${i}" ${i===n-1?'disabled':''} title="Turun">↓</button>
+        <button data-a="del" data-i="${i}" title="Hapus">✕</button>
+      </div></div>`).join('');
+    $(cfg.list).querySelectorAll('[data-a]').forEach(b => b.onclick = () => {
+      const i = +b.dataset.i, a = b.dataset.a;
+      if (a === 'up') [L[i-1], L[i]] = [L[i], L[i-1]];
+      if (a === 'down') [L[i+1], L[i]] = [L[i], L[i+1]];
+      if (a === 'del') { const [x] = L.splice(i,1); x.thumb && URL.revokeObjectURL(x.thumb); }
+      st.render();
+    });
+    $(cfg.go).disabled = n < (cfg.min || 1);
+    $(cfg.clear).disabled = !n;
+  };
+  setupDrop($(cfg.drop), $(cfg.input), files => {
+    files.filter(cfg.accept).forEach(f => st.items.push({file:f, thumb: cfg.thumb ? URL.createObjectURL(f) : null}));
+    $(cfg.sum).style.display = 'none'; st.render();
+    cfg.onAdd && cfg.onAdd(st);
+  });
+  $(cfg.clear).onclick = () => { st.items.forEach(x=>x.thumb && URL.revokeObjectURL(x.thumb)); st.items = []; $(cfg.sum).style.display='none'; st.render(); };
+  return st;
+}
+const cleanName = (v, d) => (v || d).trim().replace(/[\\/:*?"<>|]+/g,'-').replace(/\.pdf$/i,'') || d;
+
+/* ================= GABUNG PDF ================= */
+const merge = orderedList({
+  list:'#mergeList', drop:'#mergeDrop', input:'#mergeInput', go:'#mergeGo', clear:'#mergeClear', sum:'#mergeSum', min:2,
+  accept: f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name),
+  onAdd: async st => {
+    for (const it of st.items) {
+      if (it.info || !window.PDFLib) continue;
+      try { const d = await PDFLib.PDFDocument.load(await it.file.arrayBuffer(), {ignoreEncryption:true}); it.info = d.getPageCount() + ' hal.'; }
+      catch(e){ it.info = 'tidak terbaca'; }
+    }
+    st.render();
+  }
+});
+$('#mergeGo').onclick = async () => {
+  if (!window.PDFLib) { toast('Pustaka PDF belum termuat, coba muat ulang halaman'); return; }
+  const btn = $('#mergeGo'); btn.disabled = true; btn.textContent = 'Menggabungkan…';
+  try {
+    const out = await PDFLib.PDFDocument.create();
+    for (const it of merge.items) {
+      let src;
+      try { src = await PDFLib.PDFDocument.load(await it.file.arrayBuffer(), {ignoreEncryption:true}); }
+      catch(e){ throw new Error(it.file.name); }
+      const pages = await out.copyPages(src, src.getPageIndices());
+      pages.forEach(p => out.addPage(p));
+    }
+    const blob = new Blob([await out.save()], {type:'application/pdf'});
+    const s = $('#mergeSum'); s.style.display='block';
+    s.textContent = `Selesai! ${merge.items.length} PDF digabung jadi ${out.getPageCount()} halaman (${fmtSize(blob.size)}).`;
+    await saveFile(blob, cleanName($('#mergeName').value, 'gabungan') + '.pdf');
+  } catch(e){ toast('Gagal membaca: ' + e.message + ' (mungkin terkunci password)'); }
+  btn.textContent = 'Gabungkan PDF'; btn.disabled = merge.items.length < 2;
+};
+
+/* ================= GAMBAR -> PDF ================= */
+const i2p = orderedList({
+  list:'#i2pList', drop:'#i2pDrop', input:'#i2pInput', go:'#i2pGo', clear:'#i2pClear', sum:'#i2pSum', thumb:true,
+  accept: f => f.type.startsWith('image/')
+});
+const PAPER = { a4:[595.28,841.89], f4:[609.45,935.43], letter:[612,792] };
+$('#i2pGo').onclick = async () => {
+  if (!window.PDFLib) { toast('Pustaka PDF belum termuat, coba muat ulang halaman'); return; }
+  const btn = $('#i2pGo'); btn.disabled = true;
+  const size = $('#i2pSize').value, ori = $('#i2pOri').value, m = +$('#i2pMargin').value, small = $('#i2pSmall').checked;
+  try {
+    const out = await PDFLib.PDFDocument.create();
+    let k = 0;
+    for (const it of i2p.items) {
+      btn.textContent = `Memproses ${++k}/${i2p.items.length}…`;
+      const im = await loadImage(it.file);
+      let w = im.naturalWidth, h = im.naturalHeight;
+      const maxSide = small ? 2000 : 4000;
+      if (Math.max(w,h) > maxSide) { const r = maxSide / Math.max(w,h); w = Math.round(w*r); h = Math.round(h*r); }
+      const cv = draw(im, w, h, 'image/jpeg'); URL.revokeObjectURL(im.src);
+      const jpg = await canvasBlob(cv, 'image/jpeg', small ? 0.75 : 0.92);
+      const img = await out.embedJpg(await jpg.arrayBuffer());
+      let pw, ph;
+      if (size === 'fit') { pw = w * 0.75 + m*2; ph = h * 0.75 + m*2; }
+      else {
+        [pw, ph] = PAPER[size];
+        const land = ori === 'l' || (ori === 'auto' && w > h);
+        if (land) [pw, ph] = [ph, pw];
+      }
+      const page = out.addPage([pw, ph]);
+      const aw = pw - m*2, ah = ph - m*2, sc = Math.min(aw / w, ah / h);
+      const dw = w * sc, dh = h * sc;
+      page.drawImage(img, { x: (pw - dw)/2, y: (ph - dh)/2, width: dw, height: dh });
+    }
+    const blob = new Blob([await out.save()], {type:'application/pdf'});
+    const s = $('#i2pSum'); s.style.display='block';
+    s.textContent = `Selesai! ${i2p.items.length} gambar jadi PDF ${out.getPageCount()} halaman (${fmtSize(blob.size)}).`;
+    await saveFile(blob, cleanName($('#i2pName').value, 'gambar') + '.pdf');
+  } catch(e){ toast('Gagal membuat PDF, coba gambar lain'); }
+  btn.textContent = 'Buat PDF'; btn.disabled = !i2p.items.length;
+};
+
 $('#mp3Clear').onclick = () => { auds.forEach(a=>a.url && URL.revokeObjectURL(a.url)); auds = []; $('#mp3Sum').style.display='none'; renderAuds(); };
 </script>
 </body>
