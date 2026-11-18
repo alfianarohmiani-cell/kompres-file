@@ -6,6 +6,8 @@ Aplikasi web sederhana untuk:
 - Ubah MP4 / video ke MP3
 - Gabung beberapa PDF jadi satu
 - Ubah gambar jadi PDF (A4, F4, Letter)
+- Edit halaman PDF: hapus, tambah (PDF/gambar/halaman kosong), putar, duplikat & atur urutan
+- Ubah PDF jadi gambar (JPG/PNG, unduh satuan atau .zip)
 
 Semua proses berjalan di browser — file tidak diunggah ke server mana pun.
 

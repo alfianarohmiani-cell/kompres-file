@@ -12,6 +12,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lamejs/1.2.1/lame.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
 <style>
   :root{
     --bg:#fbf7f0; --card:#ffffff; --ink:#1f2328; --muted:#6b6f76; --line:#ece6da;
@@ -72,6 +73,32 @@
   .toast.show{opacity:1}
   .hidden{display:none!important}
   @media (max-width:560px){.levels{grid-template-columns:1fr}.item{flex-wrap:wrap}}
+  /* ---- Edit Halaman & PDF ke Gambar ---- */
+  .tbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+  .tbar .sep{width:1px;height:26px;background:var(--line);margin:0 2px}
+  .tbar label{display:inline-flex;align-items:center;gap:6px;font-size:.85rem;font-weight:600;color:var(--muted)}
+  .tbar input[type=text],.tbar input[type=number]{width:110px;padding:7px 10px;border:1px solid var(--line);border-radius:9px;font:inherit;font-size:.88rem}
+  .btn.danger{color:var(--bad)}
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:14px}
+  .pcard{position:relative;background:#fff;border:2px solid var(--line);border-radius:12px;padding:7px;cursor:grab;user-select:none}
+  .pcard.sel{border-color:var(--accent);background:var(--accent-soft)}
+  .pcard .pv{height:170px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f3eee4;border-radius:8px}
+  .pcard .pv img{max-width:100%;max-height:100%;box-shadow:0 1px 4px rgba(0,0,0,.15);transition:transform .2s;background:#fff}
+  .pcard .pv .blank{width:66%;aspect-ratio:1/1.414;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+  .pcard .pm{display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:.78rem}
+  .pcard .pm b{font-size:.82rem}
+  .pcard .pm span{color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pcard .pa{display:flex;gap:4px;justify-content:center;margin-top:6px}
+  .pcard .pa button{width:30px;height:28px;border:1px solid var(--line);background:#fff;border-radius:7px;cursor:pointer;font-size:.9rem;padding:0}
+  .pcard .pa button:hover{border-color:var(--accent);background:var(--accent-soft)}
+  .pcard .pa button.wide{width:auto;padding:0 10px;font-weight:700;font-size:.8rem}
+  .pcard .ck{position:absolute;top:12px;left:12px;width:22px;height:22px;border-radius:6px;background:#fff;border:2px solid #cdbfa6;display:grid;place-items:center;font-size:.75rem;font-weight:800;color:#3a2300}
+  .pcard.sel .ck{background:var(--accent);border-color:var(--accent)}
+  .pgrid.static .pcard{cursor:default}
+  .sortable-ghost{opacity:.35}
+  .info{font-size:.88rem;color:var(--muted);margin-top:10px}
+  .info b{color:var(--ink)}
+  @media (max-width:560px){.pgrid{grid-template-columns:repeat(auto-fill,minmax(115px,1fr))}.pcard .pv{height:135px}}
 </style>
 </head>
 <body>
@@ -92,6 +119,8 @@
     <button class="tab" data-tab="mp3">🎵 MP4 → MP3</button>
     <button class="tab" data-tab="merge">📚 Gabung PDF</button>
     <button class="tab" data-tab="i2p">🖼️→📄 Gambar ke PDF</button>
+    <button class="tab" data-tab="edit">✂️ Edit Halaman PDF</button>
+    <button class="tab" data-tab="p2i">📄→🖼️ PDF ke Gambar</button>
   </div>
 
   <!-- ===== GAMBAR ===== -->
@@ -274,6 +303,91 @@
     </div>
     <div class="summary" id="i2pSum"></div>
   </section>
+
+  <!-- ===== EDIT HALAMAN PDF ===== -->
+  <section id="tab-edit" class="card hidden">
+    <div class="drop" id="edDrop">
+      <div style="font-size:30px">✂️</div>
+      <strong>Pilih atau seret file PDF ke sini</strong>
+      <span>Hapus, tambah, putar & atur urutan halaman — bisa juga tambah gambar</span>
+      <input type="file" id="edInput" accept="application/pdf,image/*" multiple hidden>
+    </div>
+    <input type="file" id="edAddPdf" accept="application/pdf" multiple hidden>
+    <input type="file" id="edAddImg" accept="image/*" multiple hidden>
+
+    <div id="edWork" class="hidden">
+      <div class="tbar">
+        <button class="btn ghost sm" id="edBtnPdf">➕ Tambah PDF</button>
+        <button class="btn ghost sm" id="edBtnImg">➕ Tambah Gambar</button>
+        <button class="btn ghost sm" id="edBtnBlank">➕ Halaman Kosong</button>
+        <label>Sisipkan setelah hal. <input type="number" id="edAt" min="0" placeholder="akhir" style="width:80px"></label>
+      </div>
+      <div class="tbar">
+        <button class="btn ghost sm" id="edSelAll">☑️ Pilih semua</button>
+        <button class="btn ghost sm" id="edSelNone">Batal pilih</button>
+        <button class="btn ghost sm" id="edRotSel">⟳ Putar terpilih</button>
+        <button class="btn ghost sm danger" id="edDelSel">🗑 Hapus terpilih</button>
+        <button class="btn ghost sm" id="edKeepSel">Ambil terpilih saja</button>
+        <span class="sep"></span>
+        <label>Hapus hal. <input type="text" id="edRange" placeholder="cth: 2, 5-7"></label>
+        <button class="btn ghost sm danger" id="edDelRange">Hapus</button>
+      </div>
+      <p class="note">Klik kartu untuk memilih · seret kartu untuk mengubah urutan · tombol di bawah kartu: putar kiri/kanan, duplikat, hapus.</p>
+      <div class="info" id="edInfo"></div>
+      <div class="pgrid" id="edGrid"></div>
+      <div class="opts">
+        <div>
+          <label class="lbl">Nama file hasil</label>
+          <input type="text" id="edName" value="hasil-edit" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit">
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="edGo">Simpan PDF</button>
+        <button class="btn ghost" id="edReset">Mulai Ulang</button>
+      </div>
+      <div class="summary" id="edSum"></div>
+      <p class="note">Teks di halaman PDF tetap utuh (bisa diseleksi & dicari). Halaman gambar dibuat ukuran A4.</p>
+    </div>
+  </section>
+
+  <!-- ===== PDF -> GAMBAR ===== -->
+  <section id="tab-p2i" class="card hidden">
+    <div class="drop" id="p2iDrop">
+      <div style="font-size:30px">📄→🖼️</div>
+      <strong>Pilih atau seret file PDF ke sini</strong>
+      <span>Setiap halaman diubah jadi gambar JPG atau PNG</span>
+      <input type="file" id="p2iInput" accept="application/pdf" hidden>
+    </div>
+    <div class="info" id="p2iInfo"></div>
+    <div class="opts">
+      <div>
+        <label class="lbl">Format</label>
+        <select id="p2iFmt">
+          <option value="jpg" selected>JPG (lebih kecil)</option>
+          <option value="png">PNG (tajam, lossless)</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Resolusi</label>
+        <select id="p2iDpi">
+          <option value="96">Rendah – 96 DPI</option>
+          <option value="150" selected>Sedang – 150 DPI</option>
+          <option value="200">Tinggi – 200 DPI</option>
+          <option value="300">Cetak – 300 DPI</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Halaman</label>
+        <input type="text" id="p2iRange" placeholder="Semua (atau cth: 1-3, 5)" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit">
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="p2iGo" disabled>Ubah ke Gambar</button>
+      <button class="btn ghost" id="p2iZip" disabled>Unduh Semua (.zip)</button>
+    </div>
+    <div class="summary" id="p2iSum"></div>
+    <div class="pgrid static" id="p2iGrid"></div>
+  </section>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -300,7 +414,7 @@ const baseName = n => n.replace(/\.[^.]+$/, '');
 /* ---------- Tabs ---------- */
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active', x===b));
-  ['img','pdf','mp3','merge','i2p'].forEach(t => $('#tab-'+t).classList.toggle('hidden', b.dataset.tab!==t));
+  ['img','pdf','mp3','merge','i2p','edit','p2i'].forEach(t => $('#tab-'+t).classList.toggle('hidden', b.dataset.tab!==t));
 });
 
 function setupDrop(zone, input, onFiles){
@@ -691,6 +805,249 @@ $('#i2pGo').onclick = async () => {
 };
 
 $('#mp3Clear').onclick = () => { auds.forEach(a=>a.url && URL.revokeObjectURL(a.url)); auds = []; $('#mp3Sum').style.display='none'; renderAuds(); };
+
+/* ================= EDIT HALAMAN PDF & PDF -> GAMBAR ================= */
+(function(){
+  const A4 = [595.28, 841.89];
+  const raf = () => new Promise(r => requestAnimationFrame(() => r()));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rt = r => `rotate(${r}deg)` + (r % 180 ? ' scale(.7)' : '');
+  const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+
+  function parseRange(str, max){
+    str = (str || '').trim(); if (!str) return null;
+    const out = [];
+    for (const part of str.split(/[,;\s]+/)) {
+      if (!part) continue;
+      const m = part.match(/^(\d+)-(\d+)?$/);
+      if (m) { let a = +m[1], b = m[2] ? +m[2] : max; if (a > b) [a,b] = [b,a]; for (let i=a;i<=b;i++) if (i>=1 && i<=max) out.push(i); }
+      else if (/^\d+$/.test(part)) { const i = +part; if (i>=1 && i<=max) out.push(i); }
+      else return 'err';
+    }
+    return [...new Set(out)];
+  }
+  async function openDoc(bytes){ return pdfjsLib.getDocument({data: bytes.slice()}).promise; }
+  async function renderPage(doc, no, scale){
+    const p = await doc.getPage(no); const v = p.getViewport({scale});
+    const c = document.createElement('canvas'); c.width = Math.floor(v.width); c.height = Math.floor(v.height);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height);
+    await p.render({canvasContext:ctx, viewport:v}).promise; p.cleanup();
+    return c;
+  }
+  async function imageToBytes(file){
+    let bmp;
+    try { bmp = await createImageBitmap(file, {imageOrientation:'from-image'}); }
+    catch(e){ bmp = await loadImage(file); }
+    const bw = bmp.width || bmp.naturalWidth, bh = bmp.height || bmp.naturalHeight;
+    const s = Math.min(1, 4000 / Math.max(bw, bh)); const w = Math.round(bw*s), h = Math.round(bh*s);
+    const cv = draw(bmp, w, h, 'image/jpeg');
+    if (bmp.close) bmp.close(); else if (bmp.src) URL.revokeObjectURL(bmp.src);
+    const blob = await canvasBlob(cv, 'image/jpeg', 0.9);
+    return { bytes: new Uint8Array(await blob.arrayBuffer()), w, h, url: URL.createObjectURL(blob) };
+  }
+
+  /* ---------- EDIT HALAMAN ---------- */
+  const ed = { sources: [], pages: [], sel: new Set(), nid: 1 };
+  const grid = $('#edGrid');
+  const insertAt = () => { const v = $('#edAt').value.trim(); return v === '' ? ed.pages.length : Math.max(0, Math.min(ed.pages.length, parseInt(v,10) || 0)); };
+
+  async function addFiles(files){
+    files = files.filter(f => isPdf(f) || f.type.startsWith('image/'));
+    if (!files.length) { toast('Pilih file PDF atau gambar'); return; }
+    const pos = insertAt(), fresh = [], jobs = [];
+    toast('Membaca file…');
+    for (const f of files) {
+      if (isPdf(f)) {
+        const bytes = new Uint8Array(await f.arrayBuffer()); let doc;
+        try { doc = await openDoc(bytes); }
+        catch(e){ toast('Gagal membuka ' + f.name + (/password/i.test(e && e.name) ? ' (terkunci password)' : '')); continue; }
+        const src = ed.sources.push({name: f.name, bytes, doc}) - 1;
+        for (let i = 0; i < doc.numPages; i++) { const pg = {id: ed.nid++, kind:'pdf', src, idx:i, rot:0, thumb:null, label:f.name}; fresh.push(pg); jobs.push(pg); }
+        if (!ed.pages.length && !fresh.some(p => p.kind !== 'pdf' || p.src !== src)) $('#edName').value = baseName(f.name) + '-edit';
+      } else {
+        try { const img = await imageToBytes(f); fresh.push({id: ed.nid++, kind:'img', img, rot:0, thumb: img.url, label: f.name}); }
+        catch(e){ toast('Gambar tidak terbaca: ' + f.name); }
+      }
+    }
+    if (!fresh.length) return;
+    ed.pages.splice(pos, 0, ...fresh);
+    $('#edWork').classList.remove('hidden'); $('#edSum').style.display = 'none';
+    $('#edDrop').querySelector('strong').textContent = 'Seret file lagi ke sini untuk menambah halaman';
+    render();
+    toast(fresh.length + ' halaman ditambahkan' + (pos < ed.pages.length - fresh.length ? ' setelah hal. ' + pos : ''));
+    for (const pg of jobs) {
+      if (!ed.pages.includes(pg) && !ed.pages.some(p => p.src === pg.src && p.idx === pg.idx)) continue;
+      try {
+        const doc = ed.sources[pg.src].doc; const p = await doc.getPage(pg.idx + 1); const v = p.getViewport({scale:1});
+        const c = await renderPage(doc, pg.idx + 1, Math.min(1.2, 240 / Math.max(v.width, v.height)));
+        const url = c.toDataURL('image/jpeg', 0.75);
+        ed.pages.forEach(x => { if (x.kind === 'pdf' && x.src === pg.src && x.idx === pg.idx) x.thumb = url; });
+        grid.querySelectorAll('.pcard').forEach(el => { const x = ed.pages.find(q => q.id === +el.dataset.id); if (x && x.thumb === url && !el.querySelector('img')) el.querySelector('.pv').innerHTML = `<img src="${url}" style="transform:${rt(x.rot)}">`; });
+      } catch(e){}
+      await raf();
+    }
+  }
+
+  function render(){
+    const n = ed.pages.length;
+    $('#edInfo').innerHTML = n ? `<b>${n}</b> halaman · <b>${ed.sel.size}</b> dipilih` : '';
+    if (!n) { grid.innerHTML = '<p class="note">Tidak ada halaman. Tambahkan PDF, gambar, atau halaman kosong.</p>'; return; }
+    grid.innerHTML = ed.pages.map((pg, i) => {
+      const s = ed.sel.has(pg.id);
+      const inner = pg.kind === 'blank' ? `<div class="blank" style="transform:${rt(pg.rot)}"></div>`
+        : pg.thumb ? `<img src="${pg.thumb}" style="transform:${rt(pg.rot)}">` : '<span class="note">memuat…</span>';
+      const lab = pg.kind === 'blank' ? 'Kosong' : esc(pg.label);
+      return `<div class="pcard${s ? ' sel' : ''}" data-id="${pg.id}">
+        <div class="ck">${s ? '✓' : ''}</div>
+        <div class="pv">${inner}</div>
+        <div class="pm"><b>Hal. ${i+1}</b><span title="${lab}">${lab}</span></div>
+        <div class="pa"><button data-act="rl" title="Putar kiri">⟲</button><button data-act="rr" title="Putar kanan">⟳</button><button data-act="dup" title="Duplikat">⧉</button><button data-act="del" title="Hapus">🗑</button></div>
+      </div>`;
+    }).join('');
+  }
+
+  grid.addEventListener('click', e => {
+    const card = e.target.closest('.pcard'); if (!card) return;
+    const id = +card.dataset.id, i = ed.pages.findIndex(p => p.id === id); if (i < 0) return;
+    const b = e.target.closest('button[data-act]');
+    if (b) {
+      const pg = ed.pages[i], a = b.dataset.act;
+      if (a === 'rl') pg.rot = (pg.rot + 270) % 360;
+      if (a === 'rr') pg.rot = (pg.rot + 90) % 360;
+      if (a === 'dup') ed.pages.splice(i + 1, 0, {...pg, id: ed.nid++});
+      if (a === 'del') { ed.pages.splice(i, 1); ed.sel.delete(id); }
+    } else { ed.sel.has(id) ? ed.sel.delete(id) : ed.sel.add(id); }
+    render();
+  });
+  if (window.Sortable) new Sortable(grid, {animation:150, delay:180, delayOnTouchOnly:true, filter:'button', preventOnFilter:false,
+    onEnd(){ const m = new Map(ed.pages.map(p => [p.id, p])); ed.pages = [...grid.querySelectorAll('.pcard')].map(c => m.get(+c.dataset.id)).filter(Boolean); render(); }});
+
+  setupDrop($('#edDrop'), $('#edInput'), addFiles);
+  ['edAddPdf','edAddImg'].forEach(id => $('#'+id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) addFiles(f); });
+  $('#edBtnPdf').onclick = () => $('#edAddPdf').click();
+  $('#edBtnImg').onclick = () => $('#edAddImg').click();
+  $('#edBtnBlank').onclick = () => { const p = insertAt(); ed.pages.splice(p, 0, {id: ed.nid++, kind:'blank', rot:0, label:'Kosong'}); render(); toast('Halaman kosong jadi hal. ' + (p + 1)); };
+  $('#edSelAll').onclick = () => { ed.pages.forEach(p => ed.sel.add(p.id)); render(); };
+  $('#edSelNone').onclick = () => { ed.sel.clear(); render(); };
+  const needSel = () => { if (!ed.sel.size) { toast('Pilih halaman dulu (klik kartunya)'); return false; } return true; };
+  $('#edRotSel').onclick = () => { if (!needSel()) return; ed.pages.forEach(p => { if (ed.sel.has(p.id)) p.rot = (p.rot + 90) % 360; }); render(); };
+  $('#edDelSel').onclick = () => { if (!needSel()) return; const n = ed.sel.size; ed.pages = ed.pages.filter(p => !ed.sel.has(p.id)); ed.sel.clear(); render(); toast(n + ' halaman dihapus'); };
+  $('#edKeepSel').onclick = () => { if (!needSel()) return; ed.pages = ed.pages.filter(p => ed.sel.has(p.id)); ed.sel.clear(); render(); toast('Tersisa ' + ed.pages.length + ' halaman'); };
+  $('#edDelRange').onclick = () => {
+    const r = parseRange($('#edRange').value, ed.pages.length);
+    if (r === 'err') return toast('Format salah. Contoh: 2, 5-7');
+    if (!r || !r.length) return toast('Tulis nomor halaman yang mau dihapus');
+    const ids = new Set(r.map(n => ed.pages[n-1].id));
+    ed.pages = ed.pages.filter(p => !ids.has(p.id)); ids.forEach(id => ed.sel.delete(id));
+    $('#edRange').value = ''; render(); toast(r.length + ' halaman dihapus');
+  };
+  $('#edReset').onclick = () => {
+    ed.pages.forEach(p => { if (p.kind === 'img') URL.revokeObjectURL(p.thumb); });
+    ed.sources.forEach(s => { try { s.doc.destroy(); } catch(e){} });
+    ed.sources = []; ed.pages = []; ed.sel.clear(); grid.innerHTML = '';
+    $('#edWork').classList.add('hidden'); $('#edSum').style.display = 'none';
+    $('#edDrop').querySelector('strong').textContent = 'Pilih atau seret file PDF ke sini';
+  };
+
+  $('#edGo').onclick = async () => {
+    if (!window.PDFLib) { toast('Pustaka PDF belum termuat, coba muat ulang halaman'); return; }
+    if (!ed.pages.length) { toast('Belum ada halaman'); return; }
+    const btn = $('#edGo'); btn.disabled = true; btn.textContent = 'Menyusun…';
+    try {
+      const { PDFDocument, degrees } = PDFLib;
+      const out = await PDFDocument.create();
+      const lib = {}, first = new Map(), want = {};
+      ed.pages.forEach(p => { if (p.kind === 'pdf') (want[p.src] = want[p.src] || new Set()).add(p.idx); });
+      for (const src in want) {
+        try { lib[src] = await PDFDocument.load(ed.sources[src].bytes, {ignoreEncryption:true}); }
+        catch(e){ throw new Error('PDF "' + ed.sources[src].name + '" tidak bisa diproses'); }
+        const idx = [...want[src]], cp = await out.copyPages(lib[src], idx);
+        idx.forEach((ix, k) => first.set(src + ':' + ix, cp[k]));
+      }
+      let ref = A4;
+      for (let i = 0; i < ed.pages.length; i++) {
+        const pg = ed.pages[i]; btn.textContent = `Menyusun ${i+1}/${ed.pages.length}…`;
+        let page;
+        if (pg.kind === 'pdf') {
+          const key = pg.src + ':' + pg.idx;
+          if (first.has(key)) { page = first.get(key); first.delete(key); }
+          else [page] = await out.copyPages(lib[pg.src], [pg.idx]);
+          out.addPage(page); const sz = page.getSize(); ref = [sz.width, sz.height];
+        } else if (pg.kind === 'img') {
+          const im = await out.embedJpg(pg.img.bytes);
+          let [W, H] = A4; if (pg.img.w > pg.img.h) [W, H] = [H, W];
+          page = out.addPage([W, H]);
+          const sc = Math.min(W / pg.img.w, H / pg.img.h), w = pg.img.w * sc, h = pg.img.h * sc;
+          page.drawImage(im, {x:(W-w)/2, y:(H-h)/2, width:w, height:h});
+        } else {
+          page = out.addPage([Math.min(...ref), Math.max(...ref)]);
+        }
+        if (pg.rot) page.setRotation(degrees((page.getRotation().angle + pg.rot) % 360));
+        if (i % 10 === 0) await raf();
+      }
+      btn.textContent = 'Menyimpan…';
+      const blob = new Blob([await out.save()], {type:'application/pdf'});
+      const s = $('#edSum'); s.style.display = 'block';
+      s.textContent = `Selesai! PDF baru ${out.getPageCount()} halaman (${fmtSize(blob.size)}).`;
+      await saveFile(blob, cleanName($('#edName').value, 'hasil-edit') + '.pdf');
+    } catch(e){ console.error(e); toast('Gagal: ' + (e.message || e)); }
+    btn.textContent = 'Simpan PDF'; btn.disabled = false;
+  };
+
+  /* ---------- PDF -> GAMBAR ---------- */
+  const pi = { doc: null, name: '', res: [] };
+  const pgrid = $('#p2iGrid');
+  const clearRes = () => { pi.res.forEach(r => URL.revokeObjectURL(r.url)); pi.res = []; pgrid.innerHTML = ''; $('#p2iZip').disabled = true; $('#p2iSum').style.display = 'none'; };
+  setupDrop($('#p2iDrop'), $('#p2iInput'), async files => {
+    const f = files.find(isPdf); if (!f) { toast('Pilih file PDF'); return; }
+    if (!window.pdfjsLib) { toast('Pustaka PDF belum termuat, coba muat ulang halaman'); return; }
+    try {
+      if (pi.doc) try { pi.doc.destroy(); } catch(e){}
+      pi.doc = await openDoc(new Uint8Array(await f.arrayBuffer())); pi.name = baseName(f.name);
+      clearRes();
+      $('#p2iInfo').innerHTML = `📄 <b>${esc(f.name)}</b> · ${pi.doc.numPages} halaman`;
+      $('#p2iGo').disabled = false;
+    } catch(e){ toast('Gagal membuka PDF' + (/password/i.test(e && e.name) ? ' (terkunci password)' : '')); }
+  });
+  $('#p2iGo').onclick = async () => {
+    if (!pi.doc) return;
+    let pages = parseRange($('#p2iRange').value, pi.doc.numPages);
+    if (pages === 'err') return toast('Format halaman salah. Contoh: 1-3, 5');
+    if (!pages) pages = [...Array(pi.doc.numPages)].map((_, i) => i + 1);
+    if (!pages.length) return toast('Nomor halaman di luar jangkauan');
+    const fmt = $('#p2iFmt').value, scale = (+$('#p2iDpi').value) / 72, pad = String(pi.doc.numPages).length;
+    const btn = $('#p2iGo'); btn.disabled = true; clearRes();
+    try {
+      for (let k = 0; k < pages.length; k++) {
+        const no = pages[k]; btn.textContent = `Memproses ${k+1}/${pages.length}…`;
+        const p = await pi.doc.getPage(no), v = p.getViewport({scale});
+        const s = v.width * v.height > 16e6 ? scale * Math.sqrt(16e6 / (v.width * v.height)) : scale;
+        const c = await renderPage(pi.doc, no, s);
+        const blob = await canvasBlob(c, fmt === 'png' ? 'image/png' : 'image/jpeg', 0.92);
+        c.width = c.height = 0;
+        const r = { no, blob, url: URL.createObjectURL(blob), name: `${pi.name}-hal-${String(no).padStart(pad,'0')}.${fmt}` };
+        pi.res.push(r);
+        pgrid.insertAdjacentHTML('beforeend', `<div class="pcard"><div class="pv"><img src="${r.url}"></div>
+          <div class="pm"><b>Hal. ${no}</b><span>${fmtSize(blob.size)}</span></div>
+          <div class="pa"><button class="wide" data-k="${pi.res.length-1}">⬇ Unduh</button></div></div>`);
+        await raf();
+      }
+      const total = pi.res.reduce((a, r) => a + r.blob.size, 0);
+      const sm = $('#p2iSum'); sm.style.display = 'block';
+      sm.textContent = `Selesai! ${pi.res.length} gambar ${fmt.toUpperCase()} (${fmtSize(total)}).`;
+      $('#p2iZip').disabled = !pi.res.length;
+    } catch(e){ console.error(e); toast('Gagal mengubah PDF'); }
+    btn.textContent = 'Ubah ke Gambar'; btn.disabled = false;
+  };
+  pgrid.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (!b) return; const r = pi.res[+b.dataset.k]; saveFile(r.blob, r.name); });
+  $('#p2iZip').onclick = async () => {
+    if (!pi.res.length) return;
+    const btn = $('#p2iZip'); btn.disabled = true; btn.textContent = 'Membuat ZIP…';
+    try { const zip = new JSZip(); pi.res.forEach(r => zip.file(r.name, r.blob)); await saveFile(await zip.generateAsync({type:'blob'}), pi.name + '-gambar.zip'); }
+    catch(e){ toast('Gagal membuat ZIP'); }
+    btn.textContent = 'Unduh Semua (.zip)'; btn.disabled = false;
+  };
+})();
 </script>
 </body>
 </html>
