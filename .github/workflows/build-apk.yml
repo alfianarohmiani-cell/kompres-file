@@ -1,0 +1,74 @@
+name: Build APK Android
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      # Kunci tanda tangan APK disimpan di cache supaya update bisa dipasang tanpa uninstall
+      - name: Pulihkan kunci tanda tangan
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: kompres-file-debug-keystore
+
+      - name: Pasang dependensi
+        run: npm install --no-audit --no-fund
+
+      - name: Siapkan file web (offline)
+        run: npm run prepare-www
+
+      - name: Buat proyek Android
+        run: npx cap add android
+
+      - name: Ikon & splash
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#f2a33a' --iconBackgroundColorDark '#f2a33a' --splashBackgroundColor '#fbf7f0' --splashBackgroundColorDark '#fbf7f0'
+
+      - name: Izin penyimpanan (Android 10 ke bawah)
+        run: |
+          sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' android/app/src/main/AndroidManifest.xml
+          grep -n "permission\|requestLegacy" android/app/src/main/AndroidManifest.xml
+
+      - name: Sinkronkan
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk ../KompresFile.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KompresFile-apk
+          path: KompresFile.apk
+
+      - name: Terbitkan di Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.${{ github.run_number }}
+          name: Kompres File v1.${{ github.run_number }}
+          body: |
+            APK Android Kompres File. Unduh **KompresFile.apk** di bawah, lalu buka file-nya di HP untuk memasang.
+          files: KompresFile.apk
+          make_latest: true

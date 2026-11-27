@@ -111,6 +111,7 @@
       <h1>Kompres Gambar & PDF</h1>
       <p>Semua diproses di perangkatmu — file tidak diunggah ke server mana pun.</p>
     </div>
+    <a id="apkLink" href="https://github.com/alfianarohmiani-cell/kompres-file/releases/latest/download/KompresFile.apk" style="margin-left:auto;flex:none;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-weight:700;font-size:.85rem;color:var(--ink);text-decoration:none">📱 Aplikasi Android</a>
   </header>
 
   <div class="tabs">
@@ -399,7 +400,37 @@ const toast = m => { const t=$('#toast'); t.textContent=m; t.classList.add('show
 /* ---------- Download (capability + fallback) ---------- */
 let dl = null;
 (async () => { try { if (window.claude && claude.use) dl = await claude.use('downloads'); } catch(e){} })();
+/* ---------- Simpan di aplikasi HP (Android) ---------- */
+document.addEventListener('DOMContentLoaded',()=>{ if (isApp() || window.claude) { const a=document.getElementById('apkLink'); a && a.remove(); } });
+const isApp = () => !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform());
+const blobToB64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+function savedBar(text, uri, filename){
+  let bar = document.getElementById('savedBar');
+  if (!bar) {
+    bar = document.createElement('div'); bar.id = 'savedBar';
+    bar.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2328;color:#fff;padding:10px 12px 10px 16px;border-radius:12px;font-size:.88rem;display:flex;gap:12px;align-items:center;z-index:99;max-width:92vw;box-shadow:0 4px 16px rgba(0,0,0,.2)';
+    document.body.appendChild(bar);
+  }
+  bar.innerHTML = `<span style="flex:1">${text}</span><button style="border:0;background:#f2a33a;color:#3a2300;font-weight:700;border-radius:8px;padding:7px 12px;font:inherit;font-weight:700">Bagikan</button>`;
+  bar.querySelector('button').onclick = () => Capacitor.Plugins.Share.share({ title: filename, files: [uri] }).catch(()=>{});
+  bar.style.display = 'flex'; clearTimeout(bar._h); bar._h = setTimeout(() => bar.style.display = 'none', 7000);
+}
+async function saveNative(blob, filename){
+  const { Filesystem, Share } = Capacitor.Plugins;
+  const data = await blobToB64(blob);
+  try {
+    const r = await Filesystem.writeFile({ path: 'KompresFile/' + filename, data, directory: 'DOCUMENTS', recursive: true });
+    savedBar('Tersimpan di <b>Documents/KompresFile</b>', r.uri, filename);
+  } catch(e) {
+    try {
+      const r = await Filesystem.writeFile({ path: filename, data, directory: 'CACHE' });
+      await Share.share({ title: filename, files: [r.uri] });
+    } catch(e2) { toast('Gagal menyimpan file'); }
+  }
+}
+
 async function saveFile(blob, filename){
+  if (isApp()) return saveNative(blob, filename);
   if (dl) {
     try { await dl.save({filename, data: blob}); toast('Tersimpan: ' + filename); return; }
     catch(e){ if (e && e.code === 'declined') { toast('Unduhan dibatalkan'); return; } }

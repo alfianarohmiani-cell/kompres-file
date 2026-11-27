@@ -12,3 +12,9 @@ Aplikasi web sederhana untuk:
 Semua proses berjalan di browser — file tidak diunggah ke server mana pun.
 
 Buka: https://alfianarohmiani-cell.github.io/kompres-file/
+
+## Aplikasi Android
+
+Unduh APK terbaru: https://github.com/alfianarohmiani-cell/kompres-file/releases/latest/download/KompresFile.apk
+
+APK dibangun otomatis oleh GitHub Actions (Capacitor) setiap ada perubahan di `main`. File hasil tersimpan di folder **Documents/KompresFile** di HP.
