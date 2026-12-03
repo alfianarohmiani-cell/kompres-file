@@ -100,10 +100,10 @@
   .info b{color:var(--ink)}
   @media (max-width:560px){.pgrid{grid-template-columns:repeat(auto-fill,minmax(115px,1fr))}.pcard .pv{height:135px}}
   /* ---- Kamera scan + kotak bantu ---- */
-  .cam{position:fixed;inset:0;background:#000;z-index:150;overflow:hidden;touch-action:none}
-  .cam.hidden{display:none}
-  .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%}
-  .cam video{object-fit:cover}
+  .camview{position:fixed;inset:0;background:#000;z-index:150;overflow:hidden;touch-action:none}
+  .camview.hidden{display:none}
+  .camview video,.camview canvas{position:absolute;inset:0;width:100%;height:100%}
+  .camview video{object-fit:cover}
   .cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
   .cam-flash.go{animation:camflash .35s ease-out}
   @keyframes camflash{0%{opacity:.85}100%{opacity:0}}
@@ -480,7 +480,7 @@
     <p class="note">Ketuk ✂️ di halaman untuk menggeser sudut kertas secara manual · ⟳ putar · seret halaman untuk atur urutan.</p>
   </section>
 </div>
-<div class="cam hidden" id="scCamera">
+<div class="camview hidden" id="scCamera">
   <video id="camVideo" playsinline muted autoplay></video>
   <canvas id="camOverlay"></canvas>
   <div class="cam-flash" id="camFlash"></div>
@@ -1777,7 +1777,8 @@ $('#mp3Clear').onclick = () => { auds.forEach(a=>a.url && URL.revokeObjectURL(a.
     if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
     cam.stream = cam.track = null; cam.torch = false; video.srcObject = null;
     SC.camOpen = false; camEl.classList.add('hidden'); document.body.style.overflow = '';
-    if (SC.pages.length) toast(`${SC.pages.length} halaman siap — ketuk "Simpan jadi PDF"`);
+    const goEdit = () => { const t = $('#scInfo'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    if (SC.pages.length || SC.pending) { goEdit(); SC.chain.then(() => { goEdit(); if (SC.pages.length) toast(`${SC.pages.length} halaman siap — sunting (✂️ ⟳ 🗑) lalu "Simpan jadi PDF"`); }); }
   }
   function camCount(){
     const n = SC.pages.length, p = SC.pending;
