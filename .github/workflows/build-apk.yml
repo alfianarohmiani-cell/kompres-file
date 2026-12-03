@@ -40,12 +40,17 @@ jobs:
         run: npx cap add android
 
       - name: Ikon & splash
-        run: npx @capacitor/assets generate --android --iconBackgroundColor '#f2a33a' --iconBackgroundColorDark '#f2a33a' --splashBackgroundColor '#fbf7f0' --splashBackgroundColorDark '#fbf7f0'
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#19c6b3' --iconBackgroundColorDark '#19c6b3' --splashBackgroundColor '#070a0a' --splashBackgroundColorDark '#070a0a'
 
       - name: Izin kamera & penyimpanan
         run: |
           sed -i 's#<uses-permission android:name="android.permission.INTERNET" />#<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-feature android:name="android.hardware.camera" android:required="false" />\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29" />\n    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />#' android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<application android:requestLegacyExternalStorage="true"#' android/app/src/main/AndroidManifest.xml
+          # status bar & navigation bar hitam (tema tosca × hitam)
+          for f in android/app/src/main/res/values/styles.xml; do
+            sed -i 's|<item name="windowNoTitle">true</item>|<item name="windowNoTitle">true</item>\n        <item name="android:statusBarColor">#070a0a</item>\n        <item name="android:navigationBarColor">#070a0a</item>\n        <item name="android:windowLightStatusBar">false</item>\n        <item name="android:windowBackground">@android:color/black</item>|' "$f"
+          done
+          grep -n "statusBarColor" android/app/src/main/res/values/styles.xml || echo "PERINGATAN: statusBarColor tidak terpasang"
           grep -n "permission\|requestLegacy" android/app/src/main/AndroidManifest.xml
 
       - name: Sinkronkan
