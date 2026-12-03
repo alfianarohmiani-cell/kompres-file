@@ -8,6 +8,7 @@ Aplikasi web sederhana untuk:
 - Ubah gambar jadi PDF (A4, F4, Letter)
 - Edit halaman PDF: hapus, tambah (PDF/gambar/halaman kosong), putar, duplikat & atur urutan
 - Ubah PDF jadi gambar (JPG/PNG, unduh satuan atau .zip)
+- Scan ke PDF: foto dokumen pakai kamera → tepi kertas terdeteksi otomatis, diluruskan & dibersihkan (warna/abu-abu/hitam-putih) → jadi PDF
 
 Semua proses berjalan di browser — file tidak diunggah ke server mana pun.
 

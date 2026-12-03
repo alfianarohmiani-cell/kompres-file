@@ -99,6 +99,26 @@
   .info{font-size:.88rem;color:var(--muted);margin-top:10px}
   .info b{color:var(--ink)}
   @media (max-width:560px){.pgrid{grid-template-columns:repeat(auto-fill,minmax(115px,1fr))}.pcard .pv{height:135px}}
+  /* ---- Scan ke PDF ---- */
+  .scan-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .scan-big{border:0;border-radius:14px;padding:18px 12px;font:inherit;font-weight:800;font-size:1rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .scan-big small{font-weight:500;font-size:.78rem;opacity:.8}
+  .scan-big.cam{background:var(--accent);color:#3a2300}
+  .scan-big.gal{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+  .scan-big span{font-size:1.6rem;line-height:1}
+  .scan-status{margin-top:12px;font-size:.88rem;color:var(--accent-ink);background:var(--accent-soft);border-radius:10px;padding:9px 12px;display:none}
+  .scm{position:fixed;inset:0;background:rgba(20,18,15,.78);z-index:120;display:flex;align-items:center;justify-content:center;padding:10px}
+  .scm.hidden{display:none}
+  .scm-box{background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:96vh;display:flex;flex-direction:column;overflow:hidden}
+  .scm-head{padding:12px 16px;border-bottom:1px solid var(--line);font-size:.9rem}
+  .scm-head span{display:block;color:var(--muted);font-size:.8rem}
+  .scm-stagewrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#2a2622;padding:18px;overflow:hidden}
+  .scm-stage{position:relative;line-height:0;touch-action:none}
+  .scm-stage canvas{max-width:100%;max-height:62vh;display:block}
+  .scm-stage svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .scm-h{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:rgba(242,163,58,.35);border:3px solid #f2a33a;touch-action:none;cursor:grab;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+  .scm-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px 16px;border-top:1px solid var(--line)}
+  .scm-foot select{width:auto;flex:1;min-width:140px}
 </style>
 </head>
 <body>
@@ -120,6 +140,7 @@
     <button class="tab" data-tab="mp3">🎵 MP4 → MP3</button>
     <button class="tab" data-tab="merge">📚 Gabung PDF</button>
     <button class="tab" data-tab="i2p">🖼️→📄 Gambar ke PDF</button>
+    <button class="tab" data-tab="scan">📸 Scan ke PDF</button>
     <button class="tab" data-tab="edit">✂️ Edit Halaman PDF</button>
     <button class="tab" data-tab="p2i">📄→🖼️ PDF ke Gambar</button>
   </div>
@@ -389,6 +410,71 @@
     <div class="summary" id="p2iSum"></div>
     <div class="pgrid static" id="p2iGrid"></div>
   </section>
+
+  <!-- ===== SCAN KE PDF ===== -->
+  <section id="tab-scan" class="card hidden">
+    <div class="scan-btns">
+      <button class="scan-big cam" id="scCam"><span>📷</span>Foto Dokumen<small>Buka kamera</small></button>
+      <button class="scan-big gal" id="scGal"><span>🖼️</span>Dari Galeri<small>Bisa banyak sekaligus</small></button>
+    </div>
+    <input type="file" id="scCamInput" accept="image/*" capture="environment" hidden>
+    <input type="file" id="scGalInput" accept="image/*" multiple hidden>
+    <p class="note">Foto kertas di atas alas yang lebih gelap (meja/lantai) supaya tepinya terdeteksi otomatis. Hasilnya dipotong, diluruskan & dibersihkan seperti hasil scan.</p>
+
+    <div class="opts">
+      <div>
+        <label class="lbl">Mode hasil scan</label>
+        <select id="scMode">
+          <option value="warna" selected>Otomatis – bersih berwarna</option>
+          <option value="abu">Abu-abu</option>
+          <option value="bw">Hitam-putih (dokumen teks)</option>
+          <option value="asli">Warna asli (tanpa olah)</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Ukuran kertas PDF</label>
+        <select id="scSize">
+          <option value="a4" selected>A4</option>
+          <option value="f4">F4 / Folio</option>
+          <option value="fit">Sesuai hasil scan</option>
+        </select>
+      </div>
+      <div>
+        <label class="lbl">Nama file hasil</label>
+        <input type="text" id="scName" value="scan" style="width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font:inherit">
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="scAuto" checked> Deteksi tepi kertas otomatis</label>
+
+    <div class="scan-status" id="scStatus"></div>
+    <div class="info" id="scInfo"></div>
+    <div class="pgrid" id="scGrid"></div>
+
+    <div class="actions">
+      <button class="btn" id="scGo" disabled>📄 Simpan jadi PDF</button>
+      <button class="btn ghost" id="scClear" disabled>Hapus Semua</button>
+    </div>
+    <div class="summary" id="scSum"></div>
+    <p class="note">Ketuk ✂️ di halaman untuk menggeser sudut kertas secara manual · ⟳ putar · seret halaman untuk atur urutan.</p>
+  </section>
+</div>
+<div class="scm hidden" id="scModal">
+  <div class="scm-box">
+    <div class="scm-head"><b>Atur sudut dokumen</b><span>Geser 4 titik oranye ke sudut kertas</span></div>
+    <div class="scm-stagewrap"><div class="scm-stage" id="scStage"><canvas id="scCv"></canvas><svg id="scSvg"><polygon id="scPoly" fill="rgba(242,163,58,.18)" stroke="#f2a33a" stroke-width="2"/></svg></div></div>
+    <div class="scm-foot">
+      <select id="scPgMode">
+        <option value="warna">Otomatis – bersih berwarna</option>
+        <option value="abu">Abu-abu</option>
+        <option value="bw">Hitam-putih</option>
+        <option value="asli">Warna asli</option>
+      </select>
+      <button class="btn ghost sm" id="scmAuto">✨ Deteksi ulang</button>
+      <button class="btn ghost sm" id="scmFull">⛶ Seluruh foto</button>
+      <button class="btn ghost sm" id="scmCancel">Batal</button>
+      <button class="btn sm" id="scmOk">Terapkan</button>
+    </div>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -445,7 +531,7 @@ const baseName = n => n.replace(/\.[^.]+$/, '');
 /* ---------- Tabs ---------- */
 document.querySelectorAll('.tab').forEach(b => b.onclick = () => {
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active', x===b));
-  ['img','pdf','mp3','merge','i2p','edit','p2i'].forEach(t => $('#tab-'+t).classList.toggle('hidden', b.dataset.tab!==t));
+  ['img','pdf','mp3','merge','i2p','scan','edit','p2i'].forEach(t => $('#tab-'+t).classList.toggle('hidden', b.dataset.tab!==t));
 });
 
 function setupDrop(zone, input, onFiles){
@@ -1077,6 +1163,347 @@ $('#mp3Clear').onclick = () => { auds.forEach(a=>a.url && URL.revokeObjectURL(a.
     try { const zip = new JSZip(); pi.res.forEach(r => zip.file(r.name, r.blob)); await saveFile(await zip.generateAsync({type:'blob'}), pi.name + '-gambar.zip'); }
     catch(e){ toast('Gagal membuat ZIP'); }
     btn.textContent = 'Unduh Semua (.zip)'; btn.disabled = false;
+  };
+})();
+
+/* ================= SCAN FOTO -> PDF ================= */
+(function(){
+  const SC = { pages: [], nid: 1, busy: false };
+  const MAXSRC = 2400, MAXOUT = 2480;
+  const grid = $('#scGrid');
+  const frame = () => new Promise(r => requestAnimationFrame(() => r()));
+  const rt = r => `rotate(${r}deg)` + (r % 180 ? ' scale(.7)' : '');
+  const status = t => { const s = $('#scStatus'); if (t) { s.textContent = t; s.style.display = 'block'; } else s.style.display = 'none'; };
+  const PAPERS = { a4:[595.28,841.89], f4:[609.45,935.43] };
+
+  /* ---------- gambar <-> canvas ---------- */
+  async function toCanvas(src, max){
+    let bmp;
+    try { bmp = await createImageBitmap(src, {imageOrientation:'from-image'}); }
+    catch(e){ bmp = await loadImage(src); }
+    const bw = bmp.width || bmp.naturalWidth, bh = bmp.height || bmp.naturalHeight;
+    const s = max ? Math.min(1, max / Math.max(bw, bh)) : 1;
+    const c = document.createElement('canvas'); c.width = Math.round(bw*s); c.height = Math.round(bh*s);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close(); else if (bmp.src) URL.revokeObjectURL(bmp.src);
+    return c;
+  }
+  const fullQuad = (w, h) => [[0,0],[w,0],[w,h],[0,h]];
+
+  /* ---------- deteksi tepi kertas ---------- */
+  function otsu(v){
+    const hist = new Float64Array(256); for (let i = 0; i < v.length; i++) hist[v[i]]++;
+    let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let sB = 0, wB = 0, best = 0, t = 128; const n = v.length;
+    for (let i = 0; i < 256; i++) {
+      wB += hist[i]; if (!wB) continue; const wF = n - wB; if (!wF) break;
+      sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, b = wB * wF * (mB - mF) * (mB - mF);
+      if (b > best) { best = b; t = i; }
+    }
+    return t;
+  }
+  function boxBlur(a, w, h, r){
+    const t = new Float32Array(a.length), o = new Float32Array(a.length);
+    for (let y = 0; y < h; y++) { let s = 0, row = y*w;
+      for (let x = -r; x <= r; x++) s += a[row + Math.min(w-1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) { t[row+x] = s / (2*r+1); s += a[row + Math.min(w-1, x+r+1)] - a[row + Math.max(0, x-r)]; } }
+    for (let x = 0; x < w; x++) { let s = 0;
+      for (let y = -r; y <= r; y++) s += t[Math.min(h-1, Math.max(0, y))*w + x];
+      for (let y = 0; y < h; y++) { o[y*w+x] = s / (2*r+1); s += t[Math.min(h-1, y+r+1)*w + x] - t[Math.max(0, y-r)*w + x]; } }
+    return o;
+  }
+  const cross = (o, a, b) => (a[0]-o[0])*(b[1]-o[1]) - (a[1]-o[1])*(b[0]-o[0]);
+  function hull(pts){
+    pts.sort((a,b) => a[0]-b[0] || a[1]-b[1]);
+    const lo = [], up = [];
+    for (const p of pts) { while (lo.length >= 2 && cross(lo[lo.length-2], lo[lo.length-1], p) <= 0) lo.pop(); lo.push(p); }
+    for (let i = pts.length-1; i >= 0; i--) { const p = pts[i]; while (up.length >= 2 && cross(up[up.length-2], up[up.length-1], p) <= 0) up.pop(); up.push(p); }
+    up.pop(); lo.pop(); return lo.concat(up);
+  }
+  const area = q => { let s = 0; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i+1)%q.length]; s += a[0]*b[1] - b[0]*a[1]; } return Math.abs(s)/2; };
+  function orderQuad(q){
+    const cx = q.reduce((s,p)=>s+p[0],0)/4, cy = q.reduce((s,p)=>s+p[1],0)/4;
+    q = q.slice().sort((a,b) => Math.atan2(a[1]-cy, a[0]-cx) - Math.atan2(b[1]-cy, b[0]-cx));
+    let k = 0, m = Infinity; q.forEach((p,i) => { if (p[0]+p[1] < m) { m = p[0]+p[1]; k = i; } });
+    return [0,1,2,3].map(i => q[(k+i)%4]); // TL, TR, BR, BL
+  }
+  function detect(src){
+    const W = src.width, H = src.height, s = Math.min(1, 360 / Math.max(W, H));
+    const w = Math.max(8, Math.round(W*s)), h = Math.max(8, Math.round(H*s)), n = w*h;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d', {willReadFrequently:true}); x.drawImage(src, 0, 0, w, h);
+    const d = x.getImageData(0, 0, w, h).data;
+    // kertas = terang & tidak berwarna
+    let sc = new Float32Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const r = d[j], g = d[j+1], b = d[j+2];
+      sc[i] = 0.299*r + 0.587*g + 0.114*b - 0.6*(Math.max(r,g,b) - Math.min(r,g,b));
+    }
+    sc = boxBlur(boxBlur(sc, w, h, 2), w, h, 2);
+    const v = new Uint8Array(n); for (let i = 0; i < n; i++) v[i] = Math.max(0, Math.min(255, sc[i]));
+    const t = otsu(v);
+    let m = new Uint8Array(n); for (let i = 0; i < n; i++) m[i] = v[i] > t ? 1 : 0;
+    // erosi 1px agar sambungan tipis ke latar terang putus
+    const e = new Uint8Array(n);
+    for (let y = 1; y < h-1; y++) for (let x2 = 1; x2 < w-1; x2++) { const i = y*w+x2;
+      e[i] = m[i] & m[i-1] & m[i+1] & m[i-w] & m[i+w]; }
+    m = e;
+    // komponen terbesar
+    const lab = new Int32Array(n), stack = new Int32Array(n); let best = 0, bestL = 0, L = 0;
+    for (let i = 0; i < n; i++) {
+      if (!m[i] || lab[i]) continue; L++; let sp = 0, cnt = 0; stack[sp++] = i; lab[i] = L;
+      while (sp) { const p = stack[--sp]; cnt++; const px = p % w;
+        if (px > 0 && m[p-1] && !lab[p-1]) { lab[p-1] = L; stack[sp++] = p-1; }
+        if (px < w-1 && m[p+1] && !lab[p+1]) { lab[p+1] = L; stack[sp++] = p+1; }
+        if (p >= w && m[p-w] && !lab[p-w]) { lab[p-w] = L; stack[sp++] = p-w; }
+        if (p < n-w && m[p+w] && !lab[p+w]) { lab[p+w] = L; stack[sp++] = p+w; } }
+      if (cnt > best) { best = cnt; bestL = L; }
+    }
+    if (best < 0.1 * n) return null;
+    const pts = [];
+    for (let y = 0; y < h; y++) for (let x2 = 0; x2 < w; x2++) { const i = y*w+x2; if (lab[i] !== bestL) continue;
+      if (x2 === 0 || y === 0 || x2 === w-1 || y === h-1 || lab[i-1] !== bestL || lab[i+1] !== bestL || lab[i-w] !== bestL || lab[i+w] !== bestL) pts.push([x2 + .5, y + .5]); }
+    const hp = hull(pts); if (hp.length < 4) return null;
+    // cari 4 titik hull dengan luas terbesar
+    let q = [0,1,2,3].map(k => hp[0]);
+    const ext = [p => -(p[0]+p[1]), p => p[0]-p[1], p => p[0]+p[1], p => p[1]-p[0]];
+    q = ext.map(f => hp.reduce((a,b) => f(b) > f(a) ? b : a));
+    for (let it = 0; it < 4; it++) for (let k = 0; k < 4; k++) {
+      let ba = area(q), bp = q[k];
+      for (const p of hp) { const t2 = q.slice(); t2[k] = p; const a = area(t2); if (a > ba) { ba = a; bp = p; } }
+      q[k] = bp;
+    }
+    q = orderQuad(q);
+    const a = area(q);
+    if (a < 0.1 * n || a > 0.97 * n) return null;
+    const grow = 1.2; // kompensasi erosi & blur
+    const cx = q.reduce((s,p)=>s+p[0],0)/4, cy = q.reduce((s,p)=>s+p[1],0)/4;
+    return q.map(p => { const dx = p[0]-cx, dy = p[1]-cy, L2 = Math.hypot(dx,dy) || 1;
+      return [Math.min(W, Math.max(0, (p[0] + dx/L2*grow) / s)), Math.min(H, Math.max(0, (p[1] + dy/L2*grow) / s))]; });
+  }
+
+  /* ---------- luruskan perspektif ---------- */
+  function homography(srcPts, dstPts){ // peta dst -> src
+    const A = [], B = [];
+    for (let i = 0; i < 4; i++) { const [u,v] = dstPts[i], [x,y] = srcPts[i];
+      A.push([u,v,1,0,0,0,-u*x,-v*x]); B.push(x); A.push([0,0,0,u,v,1,-u*y,-v*y]); B.push(y); }
+    for (let c = 0; c < 8; c++) {
+      let p = c; for (let r = c+1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c],A[p]] = [A[p],A[c]]; [B[c],B[p]] = [B[p],B[c]];
+      for (let r = 0; r < 8; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f*A[c][k]; B[r] -= f*B[c]; }
+    }
+    return B.map((b,i) => b / A[i][i]).concat(1);
+  }
+  function warp(src, q){
+    const W = src.width, H = src.height;
+    const full = q.every((p,i) => Math.abs(p[0]-fullQuad(W,H)[i][0]) < 1 && Math.abs(p[1]-fullQuad(W,H)[i][1]) < 1);
+    const dist = (a,b) => Math.hypot(a[0]-b[0], a[1]-b[1]);
+    let ow = Math.max(dist(q[0],q[1]), dist(q[3],q[2])), oh = Math.max(dist(q[0],q[3]), dist(q[1],q[2]));
+    const k = Math.min(1, MAXOUT / Math.max(ow, oh)); ow = Math.max(1, Math.round(ow*k)); oh = Math.max(1, Math.round(oh*k));
+    const out = document.createElement('canvas');
+    if (full) { out.width = Math.round(W*Math.min(1, MAXOUT/Math.max(W,H))); out.height = Math.round(H*out.width/W);
+      out.getContext('2d').drawImage(src, 0, 0, out.width, out.height); return out; }
+    out.width = ow; out.height = oh;
+    const sd = src.getContext('2d', {willReadFrequently:true}).getImageData(0, 0, W, H).data;
+    const ctx = out.getContext('2d'), od = ctx.createImageData(ow, oh), o = od.data;
+    const h = homography(q, [[0,0],[ow,0],[ow,oh],[0,oh]]);
+    for (let v = 0, j = 0; v < oh; v++) {
+      for (let u = 0; u < ow; u++, j += 4) {
+        const uu = u + .5, vv = v + .5, den = h[6]*uu + h[7]*vv + 1;
+        let x = (h[0]*uu + h[1]*vv + h[2]) / den - .5, y = (h[3]*uu + h[4]*vv + h[5]) / den - .5;
+        x = Math.max(0, Math.min(W-1.001, x)); y = Math.max(0, Math.min(H-1.001, y));
+        const x0 = x|0, y0 = y|0, fx = x-x0, fy = y-y0, i0 = (y0*W+x0)*4, i1 = i0+4, i2 = i0+W*4, i3 = i2+4;
+        for (let c = 0; c < 3; c++) {
+          const a = sd[i0+c] + (sd[i1+c]-sd[i0+c])*fx, b = sd[i2+c] + (sd[i3+c]-sd[i2+c])*fx;
+          o[j+c] = a + (b-a)*fy;
+        }
+        o[j+3] = 255;
+      }
+    }
+    ctx.putImageData(od, 0, 0);
+    return out;
+  }
+
+  /* ---------- bersihkan seperti hasil scan ---------- */
+  function enhance(cv, mode){
+    if (mode === 'asli') return cv;
+    const w = cv.width, h = cv.height, ctx = cv.getContext('2d', {willReadFrequently:true});
+    const id = ctx.getImageData(0, 0, w, h), d = id.data, n = w*h;
+    const g = new Uint8Array(n);
+    for (let i = 0, j = 0; i < n; i++, j += 4) g[i] = (d[j]*77 + d[j+1]*150 + d[j+2]*29) >> 8;
+    // perkiraan warna kertas (latar) per blok → hilangkan bayangan & warna kusam
+    const B = Math.max(16, Math.round(Math.min(w,h) / 24)), gx = Math.ceil(w/B), gy = Math.ceil(h/B);
+    let bg = new Float32Array(gx*gy); const hist = new Uint32Array(256);
+    for (let by = 0; by < gy; by++) for (let bx = 0; bx < gx; bx++) {
+      hist.fill(0); let cnt = 0;
+      const y1 = Math.min(h, (by+1)*B), x1 = Math.min(w, (bx+1)*B);
+      for (let y = by*B; y < y1; y++) for (let x = bx*B; x < x1; x++) { hist[g[y*w+x]]++; cnt++; }
+      let acc = 0, lim = cnt * 0.9, val = 255; for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= lim) { val = i; break; } }
+      bg[by*gx+bx] = val;
+    }
+    for (let pass = 0; pass < 2; pass++) { const t = new Float32Array(bg.length);
+      for (let y = 0; y < gy; y++) for (let x = 0; x < gx; x++) { let s = 0, c = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = y+dy, xx = x+dx; if (yy>=0&&yy<gy&&xx>=0&&xx<gx) { s += bg[yy*gx+xx]; c++; } }
+        t[y*gx+x] = s/c; }
+      bg = t; }
+    const gamma = new Uint8Array(256); const gp = mode === 'warna' ? 1.35 : 1.5;
+    for (let i = 0; i < 256; i++) gamma[i] = Math.round(255 * Math.pow(i/255, gp));
+    for (let y = 0; y < h; y++) {
+      let fy = (y + .5) / B - .5; fy = Math.max(0, Math.min(gy-1, fy)); const y0 = Math.floor(fy), y1 = Math.min(gy-1, y0+1), ty = fy - y0;
+      for (let x = 0; x < w; x++) {
+        let fx = (x + .5) / B - .5; fx = Math.max(0, Math.min(gx-1, fx)); const x0 = Math.floor(fx), x1 = Math.min(gx-1, x0+1), tx = fx - x0;
+        const a = bg[y0*gx+x0] + (bg[y0*gx+x1]-bg[y0*gx+x0])*tx, b = bg[y1*gx+x0] + (bg[y1*gx+x1]-bg[y1*gx+x0])*tx;
+        const bgv = Math.max(60, a + (b-a)*ty), i = y*w+x, j = i*4;
+        if (mode === 'bw') {
+          const r = g[i] / bgv; const val = r < 0.72 ? 0 : r > 0.86 ? 255 : Math.round((r-0.72)/0.14*255);
+          d[j] = d[j+1] = d[j+2] = val;
+        } else if (mode === 'abu') {
+          const val = gamma[Math.min(255, Math.round(g[i] * 250 / bgv))]; d[j] = d[j+1] = d[j+2] = val;
+        } else {
+          const f = 250 / bgv;
+          d[j] = gamma[Math.min(255, Math.round(d[j]*f))]; d[j+1] = gamma[Math.min(255, Math.round(d[j+1]*f))]; d[j+2] = gamma[Math.min(255, Math.round(d[j+2]*f))];
+        }
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+    return cv;
+  }
+
+  async function processPage(pg){
+    const src = await toCanvas(pg.srcBlob);
+    const out = enhance(warp(src, pg.quad), pg.mode);
+    src.width = src.height = 0;
+    const blob = await canvasBlob(out, 'image/jpeg', pg.mode === 'bw' ? 0.8 : 0.85);
+    if (pg.url) URL.revokeObjectURL(pg.url);
+    pg.out = blob; pg.url = URL.createObjectURL(blob); pg.w = out.width; pg.h = out.height;
+    out.width = out.height = 0;
+  }
+
+  /* ---------- tambah foto ---------- */
+  async function addPhotos(files){
+    files = files.filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic)$/i.test(f.name));
+    if (!files.length) return;
+    if (SC.busy) { toast('Tunggu, masih memproses…'); return; }
+    SC.busy = true; let k = 0;
+    for (const f of files) {
+      k++; status(`Memproses foto ${k}/${files.length}: mendeteksi tepi & membersihkan…`); await frame();
+      try {
+        const src = await toCanvas(f, MAXSRC);
+        const q = $('#scAuto').checked ? detect(src) : null;
+        const pg = { id: SC.nid++, srcBlob: await canvasBlob(src, 'image/jpeg', 0.92), sw: src.width, sh: src.height,
+          quad: q || fullQuad(src.width, src.height), found: !!q, mode: $('#scMode').value, rot: 0 };
+        src.width = src.height = 0;
+        await processPage(pg);
+        SC.pages.push(pg); render();
+      } catch(e){ console.error(e); toast('Foto tidak bisa dibaca: ' + f.name); }
+    }
+    status(''); SC.busy = false;
+    const last = SC.pages[SC.pages.length-1];
+    if (last) toast(last.found || !$('#scAuto').checked ? `Halaman ${SC.pages.length} siap — foto lagi untuk halaman berikutnya`
+                                                        : `Tepi kertas tidak terdeteksi, ketuk ✂️ untuk atur manual`);
+  }
+
+  function render(){
+    const n = SC.pages.length;
+    $('#scInfo').innerHTML = n ? `<b>${n}</b> halaman hasil scan` : '';
+    $('#scGo').disabled = !n; $('#scClear').disabled = !n;
+    grid.innerHTML = SC.pages.map((pg, i) => `<div class="pcard" data-id="${pg.id}">
+      <div class="pv"><img src="${pg.url}" style="transform:${rt(pg.rot)}"></div>
+      <div class="pm"><b>Hal. ${i+1}</b><span>${pg.found ? 'terpotong otomatis' : 'foto penuh'}</span></div>
+      <div class="pa"><button data-act="crop" title="Atur sudut">✂️</button><button data-act="rr" title="Putar">⟳</button><button data-act="del" title="Hapus">🗑</button></div>
+    </div>`).join('');
+  }
+  grid.addEventListener('click', e => {
+    const b = e.target.closest('button[data-act]'); if (!b) return;
+    const id = +b.closest('.pcard').dataset.id, i = SC.pages.findIndex(p => p.id === id), pg = SC.pages[i];
+    if (b.dataset.act === 'rr') { pg.rot = (pg.rot + 90) % 360; render(); }
+    if (b.dataset.act === 'del') { URL.revokeObjectURL(pg.url); SC.pages.splice(i, 1); render(); }
+    if (b.dataset.act === 'crop') openEditor(pg);
+  });
+  if (window.Sortable) new Sortable(grid, {animation:150, delay:180, delayOnTouchOnly:true, filter:'button', preventOnFilter:false,
+    onEnd(){ const m = new Map(SC.pages.map(p => [p.id, p])); SC.pages = [...grid.querySelectorAll('.pcard')].map(c => m.get(+c.dataset.id)).filter(Boolean); render(); }});
+
+  $('#scCam').onclick = () => $('#scCamInput').click();
+  $('#scGal').onclick = () => $('#scGalInput').click();
+  ['scCamInput','scGalInput'].forEach(id => $('#'+id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; addPhotos(f); });
+  const tab = $('#tab-scan');
+  ['dragenter','dragover'].forEach(ev => tab.addEventListener(ev, e => e.preventDefault()));
+  tab.addEventListener('drop', e => { e.preventDefault(); addPhotos([...(e.dataTransfer.files || [])]); });
+
+  $('#scMode').onchange = async () => {
+    if (!SC.pages.length || SC.busy) return;
+    SC.busy = true; const mode = $('#scMode').value;
+    for (let i = 0; i < SC.pages.length; i++) { status(`Menerapkan mode ke halaman ${i+1}/${SC.pages.length}…`); await frame();
+      SC.pages[i].mode = mode; await processPage(SC.pages[i]); }
+    status(''); SC.busy = false; render();
+  };
+  $('#scClear').onclick = () => { SC.pages.forEach(p => URL.revokeObjectURL(p.url)); SC.pages = []; $('#scSum').style.display = 'none'; render(); };
+
+  /* ---------- atur sudut manual ---------- */
+  const ed = { pg: null, q: null, src: null };
+  const cv = $('#scCv'), stage = $('#scStage'), handles = [];
+  for (let i = 0; i < 4; i++) { const h = document.createElement('div'); h.className = 'scm-h'; stage.appendChild(h); handles.push(h); }
+  const ratio = () => cv.getBoundingClientRect().width / ed.pg.sw;
+  function drawHandles(){
+    const r = ratio();
+    handles.forEach((h, i) => { h.style.left = ed.q[i][0]*r + 'px'; h.style.top = ed.q[i][1]*r + 'px'; });
+    $('#scPoly').setAttribute('points', ed.q.map(p => (p[0]*r) + ',' + (p[1]*r)).join(' '));
+  }
+  handles.forEach((h, i) => {
+    h.addEventListener('pointerdown', e => { e.preventDefault(); h.setPointerCapture(e.pointerId); h._drag = true; });
+    h.addEventListener('pointermove', e => {
+      if (!h._drag) return; const b = cv.getBoundingClientRect(), r = ratio();
+      ed.q[i] = [Math.max(0, Math.min(ed.pg.sw, (e.clientX - b.left)/r)), Math.max(0, Math.min(ed.pg.sh, (e.clientY - b.top)/r))];
+      drawHandles();
+    });
+    ['pointerup','pointercancel'].forEach(ev => h.addEventListener(ev, () => h._drag = false));
+  });
+  async function openEditor(pg){
+    if (SC.busy) return;
+    ed.pg = pg; ed.q = pg.quad.map(p => p.slice());
+    const src = await toCanvas(pg.srcBlob, 1400);
+    cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
+    ed.src = src; $('#scPgMode').value = pg.mode;
+    $('#scModal').classList.remove('hidden'); await frame(); drawHandles();
+  }
+  const closeEditor = () => { $('#scModal').classList.add('hidden'); if (ed.src) ed.src.width = ed.src.height = 0; ed.src = null; };
+  window.addEventListener('resize', () => { if (!$('#scModal').classList.contains('hidden')) drawHandles(); });
+  $('#scmCancel').onclick = closeEditor;
+  $('#scmFull').onclick = () => { ed.q = fullQuad(ed.pg.sw, ed.pg.sh); drawHandles(); };
+  $('#scmAuto').onclick = async () => {
+    const full = await toCanvas(ed.pg.srcBlob); const q = detect(full); full.width = full.height = 0;
+    if (q) { ed.q = q; drawHandles(); } else toast('Tepi kertas tidak ketemu, geser titiknya manual ya');
+  };
+  $('#scmOk').onclick = async () => {
+    const pg = ed.pg; pg.quad = ed.q; pg.mode = $('#scPgMode').value; pg.found = true;
+    closeEditor(); SC.busy = true; status('Menerapkan potongan…'); await frame();
+    try { await processPage(pg); } catch(e){ toast('Gagal memproses'); }
+    status(''); SC.busy = false; render();
+  };
+
+  /* ---------- simpan PDF ---------- */
+  $('#scGo').onclick = async () => {
+    if (!window.PDFLib) { toast('Pustaka PDF belum termuat, coba muat ulang'); return; }
+    if (!SC.pages.length || SC.busy) return;
+    const btn = $('#scGo'); btn.disabled = true; btn.textContent = 'Membuat PDF…';
+    try {
+      const out = await PDFLib.PDFDocument.create(), size = $('#scSize').value;
+      for (const pg of SC.pages) {
+        const im = await out.embedJpg(new Uint8Array(await pg.out.arrayBuffer()));
+        let W, H;
+        if (size === 'fit') { W = 595.28; H = W * pg.h / pg.w; }
+        else { [W, H] = PAPERS[size]; if (pg.w > pg.h) [W, H] = [H, W]; }
+        const page = out.addPage([W, H]);
+        const s = Math.min(W / pg.w, H / pg.h), dw = pg.w * s, dh = pg.h * s;
+        page.drawImage(im, { x:(W-dw)/2, y:(H-dh)/2, width:dw, height:dh });
+        if (pg.rot) page.setRotation(PDFLib.degrees(pg.rot));
+      }
+      const blob = new Blob([await out.save()], {type:'application/pdf'});
+      const sm = $('#scSum'); sm.style.display = 'block';
+      sm.textContent = `Selesai! PDF scan ${out.getPageCount()} halaman (${fmtSize(blob.size)}).`;
+      await saveFile(blob, cleanName($('#scName').value, 'scan') + '.pdf');
+    } catch(e){ console.error(e); toast('Gagal membuat PDF'); }
+    btn.textContent = '📄 Simpan jadi PDF'; btn.disabled = !SC.pages.length;
   };
 })();
 </script>
